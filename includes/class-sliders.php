@@ -19,7 +19,7 @@ final class Sliders {
         register_post_type( self::TYPE, array( 'labels' => array( 'name' => 'Sliders', 'singular_name' => 'Slider', 'add_new_item' => 'Add new slider', 'edit_item' => 'Edit slider' ), 'public' => false, 'show_ui' => true, 'show_in_menu' => 'studio-moon', 'supports' => array( 'title' ), 'capability_type' => 'post', 'map_meta_cap' => true, 'show_in_rest' => false, 'exclude_from_search' => true ) );
     }
     public static function defaults() {
-        return array( 'ids' => array(), 'source' => 'images', 'post_type' => 'us_portfolio', 'limit' => 12, 'layout' => 'filmstrip', 'filmstrip_sizing' => 'columns', 'columns' => 3, 'mobile_columns' => 1, 'ratio' => '4/3', 'fit' => 'cover', 'gap' => 20, 'radius' => 0, 'canvas_radius' => 0, 'height' => 75, 'wall_width' => 100, 'autoplay' => 0, 'speed' => 25, 'loop' => 1, 'pause_hover' => 1, 'drag' => 1, 'captions' => 0, 'navigation' => 1, 'drift' => 0, 'image_parallax' => 'off', 'image_parallax_amount' => 16, 'scroll_response' => 'off', 'scroll_strength' => 40, 'smoothness' => 72, 'easing' => 'editorial', 'transition_duration' => 900, 'depth' => 45, 'click' => 'none' );
+        return array( 'ids' => array(), 'source' => 'images', 'post_type' => 'us_portfolio', 'limit' => 12, 'layout' => 'filmstrip', 'filmstrip_sizing' => 'columns', 'columns' => 3, 'mobile_columns' => 1, 'ratio' => '4/3', 'fit' => 'cover', 'gap' => 20, 'radius' => 0, 'canvas_radius' => 0, 'height' => 75, 'wall_width' => 100, 'autoplay' => 0, 'speed' => 25, 'loop' => 1, 'pause_hover' => 1, 'drag' => 1, 'captions' => 0, 'navigation' => 1, 'drift' => 0, 'image_parallax' => 'off', 'image_parallax_amount' => 16, 'image_parallax_invert' => 0, 'scroll_response' => 'off', 'scroll_strength' => 40, 'smoothness' => 72, 'easing' => 'editorial', 'transition_duration' => 900, 'depth' => 45, 'click' => 'none' );
     }
     public static function settings( $id ) { $raw = (array) get_post_meta( $id, self::META, true ); $settings = wp_parse_args( $raw, self::defaults() ); if ( ! isset( $raw['image_parallax'] ) && ! empty( $raw['drift'] ) ) { $settings['image_parallax'] = 'horizontal'; if ( ! isset( $raw['image_parallax_amount'] ) ) { $settings['image_parallax_amount'] = 6; } } return $settings; }
     public static function sanitize( $input ) {
@@ -30,7 +30,7 @@ final class Sliders {
         $type = isset( $input['post_type'] ) && is_string( $input['post_type'] ) ? sanitize_key( $input['post_type'] ) : $d['post_type'];
         $types = Settings::post_types(); if ( isset( $types[$type] ) ) { $d['post_type'] = $type; }
         foreach ( array( 'limit' => array( 1, 80 ), 'columns' => array( 1, 6 ), 'mobile_columns' => array( 1, 3 ), 'gap' => array( 0, 80 ), 'radius' => array( 0, 100 ), 'canvas_radius' => array( 0, 200 ), 'height' => array( 30, 100 ), 'wall_width' => array( 10, 100 ), 'speed' => array( 3, 160 ), 'scroll_strength' => array( 0, 150 ), 'smoothness' => array( 0, 95 ), 'transition_duration' => array( 300, 1800 ), 'depth' => array( 0, 100 ), 'image_parallax_amount' => array( 0, 60 ) ) as $key => $range ) { if ( isset( $input[$key] ) && is_numeric( $input[$key] ) ) { $d[$key] = max( $range[0], min( $range[1], (int) $input[$key] ) ); } }
-        foreach ( array( 'autoplay', 'loop', 'pause_hover', 'drag', 'captions', 'navigation', 'drift' ) as $key ) { $d[$key] = empty( $input[$key] ) ? 0 : 1; }
+        foreach ( array( 'autoplay', 'loop', 'pause_hover', 'drag', 'captions', 'navigation', 'drift', 'image_parallax_invert' ) as $key ) { $d[$key] = empty( $input[$key] ) ? 0 : 1; }
         return $d;
     }
     public static function boxes() {
@@ -91,6 +91,7 @@ final class Sliders {
         self::field( 'transition_duration', 'Navigation duration', $s, null, array( 300, 1800, 'ms; arrows and release settling' ) );
         self::field( 'depth', 'Card depth', $s, null, array( 0, 100, '%; Cards layout only' ) );
         self::field( 'image_parallax', 'Image parallax', $s, array( 'off' => 'Off', 'horizontal' => 'Horizontal', 'vertical' => 'Vertical' ) );
+        self::field( 'image_parallax_invert', 'Invert parallax direction', $s );
         self::field( 'image_parallax_amount', 'Image parallax amount', $s, null, array( 0, 60, 'px; maximum offset inside each image frame. Parallax adds slight zoom to keep moving edges filled' ) ); self::field( 'navigation', 'Previous / next buttons', $s );
         self::field( 'click', 'Image click', $s, array( 'none' => 'No action', 'lightbox' => 'Open full image', 'project' => 'Open project (portfolio source)' ) );
         echo '</tbody></table><p>Playback pauses offscreen, while the tab is hidden and when keyboard focus enters the gallery. Hover pause is optional. Reduced motion uses a manually navigable gallery. Vertical column touch gestures keep normal page scrolling; use navigation buttons to browse the wall.</p>';
@@ -144,14 +145,14 @@ final class Sliders {
             'scroll_strength' => array( 'Scroll influence', 'Playback', '0–150%; applies to Gentle or Dynamic page scroll response.' ),
         );
         foreach ( $numbers as $key => $field ) { $params[] = array( 'type' => 'textfield', 'heading' => $field[0], 'param_name' => $key, 'group' => $field[1], 'value' => $defaults[$key], 'description' => $field[2] ); }
-        foreach ( array( 'captions' => 'Show captions / project titles', 'autoplay' => 'Continuous playback', 'loop' => 'Seamless looping', 'pause_hover' => 'Pause on hover', 'drag' => 'Mouse drag / touch swipe', 'navigation' => 'Previous / next buttons' ) as $key => $label ) {
+        foreach ( array( 'captions' => 'Show captions / project titles', 'autoplay' => 'Continuous playback', 'loop' => 'Seamless looping', 'pause_hover' => 'Pause on hover', 'drag' => 'Mouse drag / touch swipe', 'navigation' => 'Previous / next buttons', 'image_parallax_invert' => 'Invert parallax direction' ) as $key => $label ) {
             $params[] = array( 'type' => 'dropdown', 'heading' => $label, 'param_name' => $key, 'group' => 'captions' === $key ? 'Layout' : 'Playback', 'value' => array( 'No' => '0', 'Yes' => '1' ), 'std' => (string) $defaults[$key] );
         }
         $dependencies = array(
             'columns' => array( 'layout', array( 'filmstrip', 'columns' ) ),
             'mobile_columns' => array( 'layout', array( 'filmstrip', 'columns' ) ),
             'height' => array( 'layout', array( 'filmstrip', 'columns' ) ), 'filmstrip_sizing' => array( 'layout', array( 'filmstrip' ) ), 'wall_width' => array( 'layout', array( 'columns' ) ), 'depth' => array( 'layout', array( 'cards' ) ),
-            'speed' => array( 'autoplay', array( '1' ) ), 'image_parallax_amount' => array( 'image_parallax', array( 'horizontal', 'vertical' ) ),
+            'image_parallax_invert' => array( 'image_parallax', array( 'horizontal', 'vertical' ) ), 'speed' => array( 'autoplay', array( '1' ) ), 'image_parallax_amount' => array( 'image_parallax', array( 'horizontal', 'vertical' ) ),
             'scroll_strength' => array( 'scroll_response', array( 'gentle', 'dynamic' ) ),
         );
         foreach ( $params as &$param ) { if ( isset( $dependencies[$param['param_name']] ) ) { $rule = $dependencies[$param['param_name']]; $param['dependency'] = array( 'element' => $rule[0], 'value' => $rule[1] ); } } unset( $param );
@@ -164,7 +165,7 @@ final class Sliders {
             if ( self::TYPE !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) { return ''; }
             $s = self::settings( $id ); $title = get_the_title( $id ) ?: 'Image gallery';
         } else {
-            foreach ( array( 'autoplay', 'loop', 'pause_hover', 'drag', 'captions', 'navigation', 'drift' ) as $key ) { $a[$key] = is_scalar( $a[$key] ) && in_array( strtolower( (string) $a[$key] ), array( '1', 'true', 'yes', 'on' ), true ) ? 1 : 0; }
+            foreach ( array( 'autoplay', 'loop', 'pause_hover', 'drag', 'captions', 'navigation', 'drift', 'image_parallax_invert' ) as $key ) { $a[$key] = is_scalar( $a[$key] ) && in_array( strtolower( (string) $a[$key] ), array( '1', 'true', 'yes', 'on' ), true ) ? 1 : 0; }
             if ( ! isset( $atts['image_parallax'] ) && ! empty( $a['drift'] ) ) { $a['image_parallax'] = 'horizontal'; if ( ! isset( $atts['image_parallax_amount'] ) ) { $a['image_parallax_amount'] = 6; } }
             $s = self::sanitize( $a ); $title = is_scalar( $a['title'] ) ? sanitize_text_field( (string) $a['title'] ) : 'Image gallery';
         }
@@ -189,7 +190,7 @@ final class Sliders {
         }
         if ( ! $slides ) { return ''; }
         wp_enqueue_script( 'sm-slider' );
-        $options = array_intersect_key( $s, array_flip( array( 'layout', 'filmstrip_sizing', 'columns', 'mobile_columns', 'autoplay', 'speed', 'loop', 'pause_hover', 'drag', 'scroll_response', 'scroll_strength', 'smoothness', 'drift', 'easing', 'transition_duration', 'depth', 'fit', 'image_parallax', 'image_parallax_amount' ) ) );
+        $options = array_intersect_key( $s, array_flip( array( 'layout', 'filmstrip_sizing', 'columns', 'mobile_columns', 'autoplay', 'speed', 'loop', 'pause_hover', 'drag', 'scroll_response', 'scroll_strength', 'smoothness', 'drift', 'easing', 'transition_duration', 'depth', 'fit', 'image_parallax', 'image_parallax_amount', 'image_parallax_invert' ) ) );
         $uid = wp_unique_id( 'sm-gallery-' );
         $style = '--sm-gallery-columns:' . $s['columns'] . ';--sm-gallery-mobile:' . $s['mobile_columns'] . ';--sm-gallery-gap:' . $s['gap'] . 'px;--sm-gallery-radius:' . $s['radius'] . 'px;--sm-gallery-canvas-radius:' . $s['canvas_radius'] . 'px;--sm-gallery-ratio:' . ( 'auto' === $s['ratio'] ? 'auto' : $s['ratio'] ) . ';--sm-gallery-fit:' . $s['fit'] . ';--sm-gallery-height:' . $s['height'] . 'svh;--sm-gallery-wall-width:' . $s['wall_width'] . '%;';
         $filmstrip_class = 'filmstrip' === $s['layout'] && 'columns' !== $s['filmstrip_sizing'] ? ' sm-filmstrip-wall' . ( $natural ? ' sm-filmstrip-natural' : '' ) : '';

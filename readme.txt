@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.10.4
+Stable tag: 0.10.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,10 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.10.5 =
+* Add optional invert parallax direction to slider images, single images, row/column backgrounds and section content.
+* Keep normal direction by default and hide inversion controls when parallax is off.
 
 = 0.10.4 =
 * Keep contain-fit slider frames fixed and parallax their image content with edge-filling overscan.

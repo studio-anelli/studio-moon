@@ -46,7 +46,7 @@ function initialize(root){
     setStyle(item,'z-index',String(100-Math.round(clamp(distance,0,1)*100)));
    }
    if(cfg.image_parallax!=='off'&&g.media){
-    const x=cfg.image_parallax==='horizontal',amount=cfg.image_parallax_amount,value=clamp(delta*.35+pageParallax,-1,1)*amount;
+    const x=cfg.image_parallax==='horizontal',amount=cfg.image_parallax_amount,value=clamp(delta*.35+pageParallax,-1,1)*amount*(Number(cfg.image_parallax_invert)===1?-1:1);
     g.media.dataset.smImageParallax=cfg.image_parallax;
     setStyle(g.media,'--sm-image-x',x?value.toFixed(2)+'px':'0px');setStyle(g.media,'--sm-image-y',x?'0px':value.toFixed(2)+'px');
     setStyle(g.media,'--sm-image-scale',String(amount>0?1+2*(amount+1)/Math.max(1,x?g.width:g.height):1));

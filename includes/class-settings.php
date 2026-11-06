@@ -180,6 +180,7 @@ final class Settings {
             $modes = $image ? array( 'None' => '', 'Image in clipped frame' => 'image' ) : array( 'None' => '', 'Section content' => 'section', 'Background image' => 'bg' );
             vc_add_param( $tag, array( 'type' => 'dropdown', 'heading' => 'Parallax', 'param_name' => 'sm_parallax', 'value' => $modes, 'group' => 'Moonstudio', 'description' => 'Enable Parallax in Studio Moon settings. Independent of Atmosphere selection.' ) );
             if ( $image ) { vc_add_param( $tag, array( 'type' => 'dropdown', 'heading' => 'Parallax direction', 'param_name' => 'sm_parallax_axis', 'value' => array( 'Vertical' => 'vertical', 'Horizontal' => 'horizontal' ), 'group' => 'Moonstudio', 'dependency' => array( 'element' => 'sm_parallax', 'value' => 'image' ), 'description' => 'Image motion follows page scrolling inside a fixed clipping frame.' ) ); }
+            vc_add_param( $tag, array( 'type' => 'checkbox', 'heading' => 'Invert parallax direction', 'param_name' => 'sm_parallax_invert', 'value' => array( 'Invert direction' => 'yes' ), 'group' => 'Moonstudio', 'dependency' => array( 'element' => 'sm_parallax', 'value' => array( 'image', 'bg', 'section' ) ) ) );
             if ( $image ) { vc_add_param( $tag, array( 'type' => 'textfield', 'heading' => 'Parallax travel', 'param_name' => 'sm_parallax_travel', 'group' => 'Moonstudio', 'dependency' => array( 'element' => 'sm_parallax', 'value' => 'image' ), 'description' => '0–150 px of total travel. Leave blank to use the global Image travel setting. Try 80 px for a clearer effect.' ) ); }
         }
     }
@@ -197,6 +198,7 @@ final class Settings {
             elseif ( $atmosphere ) { $processor->set_attribute( 'data-sm-atmosphere', $atmosphere ); }
             if ( $mode ) {
                 $processor->add_class( 'sm-' . $mode . '-parallax' );
+                $processor->set_attribute( 'data-sm-parallax-invert', isset( $attr['sm_parallax_invert'] ) && 'yes' === $attr['sm_parallax_invert'] ? '1' : '0' );
                 if ( 'image' === $mode && isset( $attr['sm_parallax_travel'] ) && '' !== $attr['sm_parallax_travel'] && is_numeric( $attr['sm_parallax_travel'] ) ) { $processor->set_attribute( 'data-sm-parallax', (string) max( 0, min( 150, (int) $attr['sm_parallax_travel'] ) ) ); }
                 if ( 'image' === $mode ) { $processor->set_attribute( 'data-sm-parallax-axis', isset( $attr['sm_parallax_axis'] ) && 'horizontal' === $attr['sm_parallax_axis'] ? 'horizontal' : 'vertical' ); }
             } break;

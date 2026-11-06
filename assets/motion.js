@@ -51,7 +51,7 @@ function tick(now){
   if(!el.isConnected){states.delete(el);continue;}
   const r=s.frame.getBoundingClientRect(),h=innerHeight;if(!r.height||r.bottom<0||r.top>h)continue;
   const travel=number(el.dataset.smParallax,cfg[s.mode+'_parallax'],0,s.mode==='section'?80:150);
-  const p=clamp((h-r.top)/(h+r.height),0,1),goal=(p-.5)*travel*(s.mode==='section'?Math.sin(Math.PI*p):1);
+  const p=clamp((h-r.top)/(h+r.height),0,1),goal=(p-.5)*travel*(s.mode==='section'?Math.sin(Math.PI*p):1)*(el.dataset.smParallaxInvert==='1'?-1:1);
   const easing=el.dataset.smEasing||cfg.parallax_easing,alpha=easing==='direct'?1:1-Math.pow(1-(easing==='cinematic'?.085:.2),delta/16.67);
   if(!s.initialized){s.y=goal;s.initialized=true;}else s.y+= (goal-s.y)*alpha;if(Math.abs(goal-s.y)<.05)s.y=goal;else settling=true;
   s.targets.forEach(t=>{t.style.translate=s.axis==='x'?s.y.toFixed(3)+'px 0':'0 '+s.y.toFixed(3)+'px';});
