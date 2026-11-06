@@ -1,6 +1,8 @@
 <?php
 /**
  * Plugin Name: Studio Moon
+ * GitHub Plugin URI: https://github.com/studio-anelli/studio-moon
+ * Primary Branch: main
  * Description: Image-derived colour atmospheres while content and background images load.
  * Version: 0.1.0
  * Requires at least: 6.4
