@@ -87,7 +87,7 @@ final class Sliders {
         self::field( 'depth', 'Card depth', $s, null, array( 0, 100, '%; Cards layout only' ) );
         self::field( 'drift', 'Subtle image drift', $s ); self::field( 'navigation', 'Previous / next buttons', $s );
         self::field( 'click', 'Image click', $s, array( 'none' => 'No action', 'lightbox' => 'Open full image', 'project' => 'Open project (portfolio source)' ) );
-        echo '</tbody></table><p>A pause control is always shown for automatic or scroll-responsive playback. Playback pauses offscreen, while the tab is hidden and when keyboard focus enters the gallery. Reduced motion uses a manually navigable gallery. Vertical column touch gestures keep normal page scrolling; use navigation buttons to browse the wall.</p>';
+        echo '</tbody></table><p>Playback pauses offscreen, while the tab is hidden and when keyboard focus enters the gallery. Hover pause is optional. Reduced motion uses a manually navigable gallery. Vertical column touch gestures keep normal page scrolling; use navigation buttons to browse the wall.</p>';
     }
     public static function save( $id ) {
         if ( ! isset( $_POST['sm_slider_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sm_slider_nonce'] ) ), 'sm_slider_save' ) || ! current_user_can( 'edit_post', $id ) || wp_is_post_revision( $id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) { return; }
@@ -170,7 +170,6 @@ final class Sliders {
         $style = '--sm-gallery-columns:' . $s['columns'] . ';--sm-gallery-mobile:' . $s['mobile_columns'] . ';--sm-gallery-gap:' . $s['gap'] . 'px;--sm-gallery-radius:' . $s['radius'] . 'px;--sm-gallery-ratio:' . ( 'auto' === $s['ratio'] ? 'auto' : $s['ratio'] ) . ';--sm-gallery-fit:' . $s['fit'] . ';--sm-gallery-height:' . $s['height'] . 'svh;';
         $controls = '';
         if ( $s['navigation'] ) { $controls .= '<button type="button" data-sm-prev aria-label="Previous images">←</button><button type="button" data-sm-next aria-label="Next images">→</button>'; }
-        if ( $s['autoplay'] || 'off' !== $s['scroll_response'] ) { $controls .= '<button type="button" data-sm-pause aria-pressed="false">Pause motion</button>'; }
         return '<section id="' . esc_attr( $uid ) . '" class="sm-slider sm-slider--' . esc_attr( $s['layout'] ) . '" aria-roledescription="carousel" aria-label="' . esc_attr( $title ?: 'Image gallery' ) . '" data-sm-slider="' . esc_attr( wp_json_encode( $options ) ) . '" style="' . esc_attr( $style ) . '"><div class="sm-gallery-wall"><div class="sm-gallery-viewport" tabindex="0" aria-label="Gallery images"><ul class="sm-gallery-list">' . $slides . '</ul></div></div>' . ( $controls ? '<div class="sm-gallery-controls" hidden>' . $controls . '</div>' : '' ) . '<span class="screen-reader-text" data-sm-gallery-status aria-live="polite"></span></section>';
     }
 }
