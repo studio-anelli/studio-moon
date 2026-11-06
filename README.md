@@ -1,98 +1,84 @@
-# Studio Moon 0.1.1
+# Studio Moon 0.2.0
 
-First test release: atmospheric loading for existing images. No new page-builder element, custom dashboard, logo, palette or typography.
+Atmospheric loading and image reveals for existing WordPress content images and backgrounds. A static, image-derived colour field with fine grain reveals the photograph using Snap or Fade. No new page-builder element or custom administration branding.
 
-## Install and start on one page
+## Setup
 
-1. In WordPress, open **Plugins → Add Plugin → Upload Plugin** and upload `studio-moon-0.1.1.zip`. Activate it.
-2. Open **Settings → Studio Moon**. Leave **Enable by default** unchecked for the first test.
-3. Click **Prepare existing images** and wait for completion. New image uploads are prepared automatically. This stores small colour palettes in attachment metadata; the source files are not changed.
-4. Edit a test page. In the native **Image loading** box, choose **Enable on this page**, then save.
-5. View the page with an uncached image request. The static, grained colour field covers a pending image; it leaves with a **0.2-second fade** or **Snap** once the image is decoded. In loading mode, already loaded images appear immediately. For a visible reveal on scroll, choose **When the image enters the viewport**. No artificial hold time is added.
-6. Once the test looks right, check **Enable by default** to apply it across the site. A page can still choose **Disable on this page**.
+1. Install/activate the plugin, or update through Git Updater from the private `studio-anelli/studio-moon` repository, branch `main`.
+2. Open **Studio Moon** in the WordPress sidebar.
+3. Use **Prepare existing images** once for the current Media Library. New uploads are prepared automatically. Source image files are not changed.
+4. Enable the atmosphere and choose where it runs, then save.
+5. Clear the site’s HTML/optimization cache after changing settings or preparing palettes.
 
-If the site caches HTML, clear that cache after changing global/page settings, preparing palettes or excluding media. A palette already embedded in a cached page cannot update until that HTML cache is refreshed.
+## Where it runs
 
-## Standard WordPress controls
+All targeting is managed in **Studio Moon**, not in individual page editors.
 
-**Settings → Studio Moon**
+- **Enable atmosphere** is the master switch.
+- **Apply to → All public pages and archives** uses the effect throughout the site, except individual exclusions.
+- **Apply to → Selected pages, post types and archives** combines the selections below:
+  - **All items by post type:** every current and future singular item of a checked type. Pages, Posts, Portfolio and other registered public types are detected automatically.
+  - **Archives by post type:** archives are selected independently of singular items. Posts includes the blog index, category/tag, author and date archives. A custom type includes its own archive and associated taxonomy archives, such as Portfolio categories.
+  - **Individual pages or items:** choose a content type, search, and check results to add them to the saved selection.
+- **Individual exclusions** always take priority, including over a selected post type or global coverage. Use the same search controls to add exclusions; uncheck a saved item to remove it.
 
-- Global default on/off.
-- Content images and background images enabled independently.
-- Reveal: 0.2-second fade (default) or Snap.
-- Reveal trigger: **While the image loads** (default) or **When the image enters the viewport**. Viewport mode reveals cached and preloaded images once as they become visible.
-- Grain, field softness and colour separation, 0–100%.
-- Composition seed. The same number keeps compositions consistent across visits.
-- Prepare existing Media Library images.
+Selecting Portfolio singular items does not automatically select its archive, and vice versa. A regular page containing a portfolio grid is still a Page; select that page or the Pages post type.
 
-**Page/post → Image loading**
+When upgrading from 0.1.x, old per-page enabled/disabled choices are migrated into the central selections/exclusions. The page-editor metabox is removed. If only individual pages were enabled before, the upgrade uses Selected mode to preserve that scope. A previous global enable remains All mode with its exclusions preserved.
 
-- Use global setting.
-- Enable on this page.
-- Disable on this page.
+## Images and reveal
 
-This affects the front-end page, including its backgrounds. The WPBakery inline editor is left alone.
+- **Content images** and **Background images** can be enabled independently.
+- **Reveal trigger:**
+  - **While the image loads:** show the atmosphere only during loading. Images already downloaded appear immediately.
+  - **When the image enters the viewport:** reveal each image once it is both decoded and visible, including cached/preloaded images. Use this mode when the desired effect should be visible while scrolling.
+- **Reveal:** Fade or Snap.
+- **Fade duration:** 0–3 seconds, in 0.05-second increments. Default 0.2 seconds. Applies to both content and background images. Snap is immediate regardless of duration.
+- **Grain**, **Field softness** and **Colour separation:** 0–100%.
+- **Composition seed:** keeps the colour arrangement consistent across visits.
 
-**Media Library → image attachment**
+No artificial hold time is added. Reduced motion uses an immediate reveal.
 
-- Check **Exclude this image** to exclude that attachment everywhere, including backgrounds resolved from its URL.
+## Image/element exclusions
 
-**WPBakery → existing row/column/single-image settings → Extra**
+- **Media Library → image attachment → Exclude this image** excludes that attachment everywhere, including backgrounds resolved from its URL.
+- Standard WPBakery row, column and single-image settings include **Extra → Atmospheric loading → Exclude this item and its images**.
+- For Impreza-specific elements or theme templates, use the existing CSS class field: `sm-no-atmosphere`. The class excludes the element and its descendants. `data-sm-atmosphere="off"` is also supported.
+- Logos/icons, SVGs and images in headers/navigation are skipped. Image files whose longest side is 128px or less are not prepared.
 
-- **Atmospheric loading → Exclude this item and its images**, when standard WPBakery elements are registered.
-- Impreza-specific elements can use the existing CSS class field: `sm-no-atmosphere`. No new builder element is registered.
-- The class works on any element and excludes its descendants. `data-sm-atmosphere="off"` is also supported for theme templates.
+## Behaviour and compatibility
 
-## What is supported
-
-- Existing WordPress content and attachment images, including `srcset`, `sizes` and native lazy loading. The plugin does not replace the image source or wrap it in a new element.
-- WordPress image backgrounds, inline CSS backgrounds, standard WPBakery row/column backgrounds and Impreza background layers detected through their standard markup.
-- Background cover/position/repeat and existing gradient layers remain attached to the original element. Text and content do not sit inside a new overlay wrapper.
-- Both server-annotated markup and dynamically inserted images/backgrounds are observed.
-- Reduced motion uses an immediate reveal. With JavaScript unavailable, the original images and backgrounds still work.
-- Failed, unsupported or unprepared images fall back to ordinary browser loading.
-- No third-party API, external scripts, webfonts or remote colour analysis.
+- The plugin preserves original image elements, `srcset`, `sizes` and native lazy loading. It does not replace image sources or wrap them in new layout elements.
+- Content-image canvases are positioned within the existing parent and removed after reveal. A static parent is temporarily made relative, then restored.
+- Backgrounds use an additional CSS background layer, preserving the element’s content, cover/position/repeat settings and existing gradient overlays. This covers inline backgrounds, standard WPBakery row/column backgrounds and recognized Impreza background layers.
+- Dynamically inserted images and changed backgrounds are observed.
+- If JavaScript is unavailable or a resource fails, original browser loading remains usable. Loading failures release the atmosphere after 20 seconds.
+- No external API, script, webfont or remote image analysis is required.
 
 ## Palette preparation and limits
 
-- Palettes are prepared locally on the WordPress server through its image editor plus GD or Imagick. GD or Imagick must be available for image preparation.
-- Existing media not yet prepared is scheduled for background preparation when encountered. Run the preparation button for reliable first-visit coverage, particularly on sites with infrequent WP-Cron runs.
-- Automatic colour lookup for CSS backgrounds is restricted to local Media Library URLs. External/CDN-rewritten background URLs, CSS `image-set()`, pseudo-element backgrounds and slideshow/video backgrounds are left untouched in this version.
-- Unprepared, external or unsupported backgrounds load normally. The plugin never proxies remote images or delays the original image request.
-- SVGs, small image assets, logos/icons and images inside headers/navigation are skipped. Tiny image files (longest side 128px or less) are not prepared.
-- Content image canvases are positioned within the image’s existing parent and removed after reveal. A static parent is temporarily made relative, then restored. Complex theme-specific positioning and sliders still require a test on the real site.
-- CSS background atmospheres use an added background layer with an embedded image. A restrictive Content Security Policy that disallows `data:` images prevents that layer; the original background remains usable.
-- Failure protection releases an atmosphere after 20 seconds rather than allowing it to cover content indefinitely.
+- Palettes are prepared locally through the WordPress image editor plus GD or Imagick. At least one of those image-processing extensions is required.
+- Previously unprepared attachments encountered on the front end are scheduled through WP-Cron. Run the preparation button for reliable first-visit coverage.
+- Automatic background URL lookup is limited to local Media Library URLs. External/CDN-rewritten URLs, CSS `image-set()`, pseudo-element backgrounds and slideshow/video backgrounds are left untouched in this release.
+- Unsupported/unprepared resources use normal browser loading.
+- A restrictive Content Security Policy that blocks `data:` images prevents the atmospheric background layer; the original background remains usable.
+- Premium Impreza/WPBakery packages were not available in the test environment. Their standard adapters are included, but theme-specific layouts and slider interactions should still be checked on the actual site.
 
 ## Validation
 
-Validated in an isolated WordPress 7.1.4 / PHP 8.3.36 installation:
+Tested in WordPress 7.1.4 / PHP 8.3.36:
 
-- Activation and native settings rendering.
-- Server palette generation through the WordPress image editor.
-- Global/page override precedence.
-- Attachment and content annotations; native responsive image attributes retained.
-- Individual Media Library exclusions and WPBakery container exclusion markup.
-- Public palette lookup accepts local media and rejects media attached to private/password-protected content.
-- Value validation and removal of unapproved reveal modes.
-- Native palette preparation interface and front-end slow-loading content/background fixtures.
+- Activation, native settings forms and palette generation.
+- Central singular-page, post-type, blog-index, Portfolio archive and Portfolio-taxonomy targeting.
+- Exclusion precedence and the master switch.
+- Migration of legacy enabled/disabled pages.
+- Native UI search, selection, save and duration persistence.
+- Prepared palettes, source/`srcset` retention and local-media-only public lookup with private-parent protection.
+- Slow-loading content/background fixtures; background layers and positions restored after reveal.
+- Cached offscreen image/background atmospheres waiting for visibility and being removed after entry.
 
-The premium Impreza and WPBakery packages were not available in this environment. This release implements their standard adapters, but a real Impreza/WPBakery test remains necessary before production use.
+All source is included; no build step is needed. Deactivation stops the effect. Settings and prepared palettes remain for reactivation.
 
-## Files and deactivation
-
-All source is in this ZIP. There is no build step or proprietary dependency.
-
-Deactivation stops the effect without modifying images or page layouts. Options and prepared attachment palettes remain in the database so reactivation does not require rebuilding them.
-
-PHP extension hooks:
-
-- `sm_atmosphere_enabled`: override the resolved page/global enabled state.
-- `_sm_atmosphere_mode`: page meta (`enabled`, `disabled`, absent = inherit).
-- `_sm_atmosphere_exclude`: attachment meta (`1` excludes).
+Extension points: `sm_atmosphere_enabled` filters the resolved enabled state; `_sm_atmosphere_exclude` attachment meta (`1`) excludes an attachment.
 
 License: GPL-2.0-or-later.
-
-## 0.1.1 changes
-
-Lazy-image preparation now starts before the browser’s usual native preload boundary, rather than waiting until 300px from the viewport. The optional viewport trigger waits for both image decoding and visibility before revealing. Existing settings keep loading-only mode until explicitly changed.

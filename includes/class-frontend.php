@@ -12,9 +12,25 @@ final class Frontend {
         if ( is_admin() || is_feed() || is_embed() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) { return false; }
         if ( function_exists( 'vc_is_inline' ) && vc_is_inline() ) { return false; }
         if ( is_singular() && post_password_required() ) { return false; }
-        $settings = Settings::get(); $enabled = ! empty( $settings['enabled'] );
-        if ( is_singular() ) { $mode = get_post_meta( get_queried_object_id(), Settings::META, true ); if ( 'enabled' === $mode ) { $enabled = true; } elseif ( 'disabled' === $mode ) { $enabled = false; } }
+        $settings = Settings::get(); $enabled = self::matches_selection( $settings );
         return (bool) apply_filters( 'sm_atmosphere_enabled', $enabled );
+    }
+    public static function matches_selection( $settings ) {
+        if ( empty( $settings['enabled'] ) ) { return false; }
+        $id = is_singular() ? get_queried_object_id() : ( is_home() ? (int) get_option( 'page_for_posts' ) : 0 );
+        if ( $id && in_array( (int) $id, array_map( 'intval', (array) $settings['exclude_ids'] ), true ) ) { return false; }
+        if ( 'all' === $settings['scope'] ) { return true; }
+        if ( $id && in_array( (int) $id, array_map( 'intval', (array) $settings['include_ids'] ), true ) ) { return true; }
+        if ( is_singular() ) { return in_array( get_post_type( $id ), (array) $settings['post_types'], true ); }
+        $archives = (array) $settings['archives'];
+        if ( is_home() ) { return in_array( 'post', $archives, true ); }
+        if ( is_post_type_archive() ) { $types = (array) get_query_var( 'post_type' ); return (bool) array_intersect( $types, $archives ); }
+        if ( is_category() || is_tag() || is_tax() ) {
+            $term = get_queried_object(); $taxonomy = isset( $term->taxonomy ) ? get_taxonomy( $term->taxonomy ) : null;
+            return $taxonomy && (bool) array_intersect( (array) $taxonomy->object_type, $archives );
+        }
+        if ( is_author() || is_date() ) { $types = (array) get_query_var( 'post_type' ); if ( ! $types ) { $types = array( 'post' ); } return (bool) array_intersect( $types, $archives ); }
+        return false;
     }
     public static function assets() {
         if ( ! self::enabled() ) { return; }
@@ -23,7 +39,7 @@ final class Frontend {
         wp_enqueue_style( 'sm-atmosphere', plugins_url( '../assets/atmosphere.css', __FILE__ ), array(), SM_ATMOSPHERE_VERSION );
         // Head script observes newly parsed images; no output buffering or source replacement.
         wp_enqueue_script( 'sm-atmosphere', plugins_url( '../assets/atmosphere.js', __FILE__ ), array(), SM_ATMOSPHERE_VERSION, false );
-        $config = array( 'images' => (bool) $settings['images'], 'backgrounds' => (bool) $settings['backgrounds'], 'reveal' => $settings['reveal'], 'trigger' => $settings['trigger'], 'grain' => $settings['grain'] / 100, 'diffusion' => $settings['softness'] / 100, 'strength' => $settings['separation'] / 100, 'seed' => (int) $settings['seed'], 'endpoint' => rest_url( 'studio-moon/v1/palettes' ) );
+        $config = array( 'images' => (bool) $settings['images'], 'backgrounds' => (bool) $settings['backgrounds'], 'reveal' => $settings['reveal'], 'trigger' => $settings['trigger'], 'duration' => (float) $settings['duration'], 'grain' => $settings['grain'] / 100, 'diffusion' => $settings['softness'] / 100, 'strength' => $settings['separation'] / 100, 'seed' => (int) $settings['seed'], 'endpoint' => rest_url( 'studio-moon/v1/palettes' ) );
         wp_add_inline_script( 'sm-atmosphere', 'window.SMAtmosphere=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
     }
     public static function attachment( $html, $id ) { return self::annotate( $html, $id ); }
