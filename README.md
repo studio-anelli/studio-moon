@@ -101,9 +101,9 @@ Existing targeting and appearance choices are preserved. Reveals now always wait
 
 ## Smooth scrolling and parallax (0.4.0)
 
-Both modules are optional and disabled on upgrade. In **Settings → Smooth scrolling**, enable Lenis (locally bundled v1.3.27, MIT). Defaults: smoothing 10/100 = 0.10, wheel response 85%. Touch, reduced motion, nested scroll areas and unavailable scripts retain native scrolling. An existing Lenis instance is respected.
+Both modules are optional and disabled on upgrade. In **Scroll → Settings**, enable Lenis (locally bundled v1.3.27, MIT). Defaults: smoothing 10/100 = 0.10, wheel response 85%. Touch, reduced motion, nested scroll areas and unavailable scripts retain native scrolling. An existing Lenis instance is respected.
 
-In **Settings → Parallax**, enable the module and set image travel (0–150px), background travel (0–150px), section content travel (0–80px), overscan (0–30%) and Direct / Soft / Cinematic easing. Defaults match DURF Motion: 35px / 45px / 20px, 8% overscan, Soft easing. Both modules follow the shared **Content** selection and exclusions independently of the atmosphere checkbox.
+In **Parallax → Settings**, enable the module and set image travel (0–150px), background travel (0–150px), section content travel (0–80px), overscan (0–30%) and Direct / Soft / Cinematic easing. Defaults match DURF Motion: 35px / 45px / 20px, 8% overscan, Soft easing. Both modules follow the shared **Content** selection and exclusions independently of the atmosphere checkbox.
 
 Use WPBakery’s existing element **Extra → Studio Moon parallax** dropdown, or these Extra CSS classes:
 
@@ -113,3 +113,7 @@ Use WPBakery’s existing element **Extra → Studio Moon parallax** dropdown, o
 - `sm-no-parallax`: exclude an element and descendants. `sm-no-smooth` / `data-lenis-prevent`: retain native scrolling in a container.
 
 Parallax is opt-in per element. Disable the theme’s own parallax on that element. Existing CSS individual translate/scale properties are respected by skipping conflicting targets. Reduced motion disables parallax. Image and cloned-background movement starts after any active atmospheric reveal. The atmosphere is not replayed when its background is transferred into a parallax layer. Optional per-element attributes: `data-sm-parallax="60"` (travel in px), `data-sm-easing="cinematic"`. Dynamic content can call `window.StudioMoonMotion.refresh()`.
+
+## Administration (0.4.1)
+
+Native WordPress main tabs: **Atmosphere**, **Parallax**, **Scroll**. Atmosphere has **Content** (individual items, post types, archives and exclusions) and **Settings** (enable, reveal, appearance and media preparation). Parallax and Scroll each have their own **Settings** subtab. Shared coverage remains in Atmosphere → Content and is linked from each motion module. Saving any tab preserves all other fields and selections.

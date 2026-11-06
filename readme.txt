@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,10 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.4.1 =
+* Organize native admin by module: Atmosphere (Content / Settings), Parallax (Settings), Scroll (Settings).
+* Preserve existing settings, content selections and old settings links.
 
 = 0.4.0 =
 * Optional locally bundled Lenis smooth scrolling with smoothing and wheel controls.

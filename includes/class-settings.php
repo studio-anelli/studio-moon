@@ -62,12 +62,12 @@ final class Settings {
     public static function register() {
         register_setting( 'sm_atmosphere', self::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( __CLASS__, 'sanitize' ), 'default' => self::defaults() ) );
         $groups = array(
-            'sm_scope' => array( 'enabled' => 'Enable atmosphere', 'scope' => 'Apply to' ),
+            'sm_scope' => array( 'scope' => 'Apply to' ),
             'sm_pages' => array( 'include_ids' => 'Individual pages or items' ),
             'sm_types' => array( 'post_types' => 'All items by post type' ),
             'sm_archives' => array( 'archives' => 'Archives by post type' ),
             'sm_exclusions' => array( 'exclude_ids' => 'Individual exclusions' ),
-            'sm_reveal' => array( 'images' => 'Content images', 'backgrounds' => 'Background images', 'hold' => 'Hold before reveal', 'reveal' => 'Reveal', 'duration' => 'Fade duration' ),
+            'sm_reveal' => array( 'enabled' => 'Enable atmosphere', 'images' => 'Content images', 'backgrounds' => 'Background images', 'hold' => 'Hold before reveal', 'reveal' => 'Reveal', 'duration' => 'Fade duration' ),
             'sm_scroll' => array( 'scroll_enabled' => 'Enable Lenis', 'scroll_smoothing' => 'Smoothing', 'scroll_wheel' => 'Wheel response' ),
             'sm_parallax' => array( 'parallax_enabled' => 'Enable parallax', 'image_parallax' => 'Image travel', 'background_parallax' => 'Background travel', 'section_parallax' => 'Section content travel', 'background_overscan' => 'Background overscan', 'parallax_easing' => 'Easing' ),
             'sm_appearance' => array( 'grain' => 'Grain', 'softness' => 'Field softness', 'separation' => 'Colour separation', 'seed' => 'Composition seed' ),
@@ -119,29 +119,23 @@ final class Settings {
     public static function page() {
         if ( ! current_user_can( 'manage_options' ) ) { return; }
         echo '<div class="wrap"><h1>Studio Moon</h1>'; settings_errors();
-        echo '<h2 class="nav-tab-wrapper" aria-label="Studio Moon sections"><a href="#content/pages" class="nav-tab nav-tab-active" data-sm-main="content">Content</a><a href="#settings/reveal" class="nav-tab" data-sm-main="settings">Settings</a></h2>';
-        $navigation = array( 'content' => array( 'pages' => 'Pages', 'types' => 'Post types', 'archives' => 'Archives', 'exclusions' => 'Exclusions' ), 'settings' => array( 'reveal' => 'Images & reveal', 'appearance' => 'Appearance', 'scroll' => 'Smooth scrolling', 'parallax' => 'Parallax', 'media' => 'Media Library' ) );
+        echo '<h2 class="nav-tab-wrapper" aria-label="Studio Moon modules"><a href="#atmosphere/content" class="nav-tab nav-tab-active" data-sm-main="atmosphere">Atmosphere</a><a href="#parallax/settings" class="nav-tab" data-sm-main="parallax">Parallax</a><a href="#scroll/settings" class="nav-tab" data-sm-main="scroll">Scroll</a></h2>';
+        $navigation = array( 'atmosphere' => array( 'content' => 'Content', 'settings' => 'Settings' ), 'parallax' => array( 'settings' => 'Settings' ), 'scroll' => array( 'settings' => 'Settings' ) );
         foreach ( $navigation as $group => $tabs ) {
-            echo '<ul class="subsubsub" data-sm-subnav="' . esc_attr( $group ) . '"' . ( 'content' === $group ? '' : ' hidden' ) . '>';
-            $index = 0; foreach ( $tabs as $tab => $label ) { echo '<li>' . ( $index++ ? ' | ' : '' ) . '<a href="#' . esc_attr( $group . '/' . $tab ) . '" data-sm-route="' . esc_attr( $group . '/' . $tab ) . '"' . ( 'content/pages' === $group . '/' . $tab ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>'; }
+            echo '<ul class="subsubsub" data-sm-subnav="' . esc_attr( $group ) . '"' . ( 'atmosphere' === $group ? '' : ' hidden' ) . '>';
+            $index = 0; foreach ( $tabs as $tab => $label ) { echo '<li>' . ( $index++ ? ' | ' : '' ) . '<a href="#' . esc_attr( $group . '/' . $tab ) . '" data-sm-route="' . esc_attr( $group . '/' . $tab ) . '"' . ( 'atmosphere/content' === $group . '/' . $tab ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>'; }
             echo '</ul>';
         }
         echo '<div class="clear"></div><form action="options.php" method="post" id="sm-settings-form">'; settings_fields( 'sm_atmosphere' );
-        echo '<div data-sm-content-common>'; self::table( 'sm_scope' ); echo '</div>';
-        $panels = array(
-            'content/pages' => array( 'Individual pages and items', 'sm_pages', 'Choose a content type, search, then check the items to include. To restrict coverage to these selections, choose Selected pages, post types and archives above.' ),
-            'content/types' => array( 'Post types', 'sm_types', 'Bulk selection includes current and future single items. Combine it with individual pages and archives in Selected mode.' ),
-            'content/archives' => array( 'Archives', 'sm_archives', 'Choose archive coverage separately from individual posts and portfolio projects.' ),
-            'content/exclusions' => array( 'Individual exclusions', 'sm_exclusions', 'These items are excluded even when their post type, or the whole site, is enabled.' ),
-            'settings/reveal' => array( 'Images and reveal', 'sm_reveal', 'Images reveal once after entering the viewport. Hold time and fade duration are separate. Reduced motion uses an immediate reveal.' ),
-            'settings/scroll' => array( 'Smooth scrolling', 'sm_scroll', 'Lenis uses the Content selections and exclusions independently of atmospheric loading. Touch, reduced motion and nested scroll areas keep native scrolling. Lower smoothing values feel heavier.' ),
-            'settings/parallax' => array( 'Parallax', 'sm_parallax', 'Uses the Content selections. Enable the module, then choose a mode in the WPBakery element’s Extra tab, or use sm-image-parallax, sm-bg-parallax or sm-section-parallax as an extra CSS class. Rows stay in place; section mode moves their inner content. Native theme parallax should be disabled on the same element.' ),
-            'settings/appearance' => array( 'Colour atmosphere', 'sm_appearance', 'Adjust the image-derived colour field and its static grain.' ),
-        );
-        foreach ( $panels as $route => $panel ) {
-            echo '<div data-sm-panel="' . esc_attr( $route ) . '"' . ( 'content/pages' === $route ? '' : ' hidden' ) . '><h2>' . esc_html( $panel[0] ) . '</h2><p>' . esc_html( $panel[2] ) . '</p>'; self::table( $panel[1] ); echo '</div>';
+        echo '<div data-sm-panel="atmosphere/content"><h2>Content</h2><p>Choose where atmospheric images apply. Parallax and Scroll also use this selection when enabled. Individual exclusions take priority.</p>'; self::table( 'sm_scope' );
+        foreach ( array( 'sm_pages' => 'Individual pages and items', 'sm_types' => 'Post types', 'sm_archives' => 'Archives', 'sm_exclusions' => 'Exclusions' ) as $section => $title ) {
+            echo '<h3>' . esc_html( $title ) . '</h3>'; self::table( $section );
         }
-        echo '<div data-sm-panel="settings/media" hidden><h2>Media Library</h2><p>Prepare colour palettes once for existing images. New uploads are prepared automatically. Original image files are not modified.</p><button type="button" class="button" id="sm-prepare">Prepare existing images</button><p id="sm-prepare-status" role="status" aria-live="polite"></p><h3>Image exclusions</h3><p>Use the Media Library checkbox to exclude an image everywhere. The CSS class <code>sm-no-atmosphere</code> excludes an element and its children.</p></div>';
+        echo '</div><div data-sm-panel="atmosphere/settings" hidden><h2>Atmosphere settings</h2><h3>Images and reveal</h3><p>Images reveal once after entering the viewport. Hold time and fade duration are separate. Reduced motion uses an immediate reveal.</p>'; self::table( 'sm_reveal' );
+        echo '<h3>Appearance</h3><p>Adjust the image-derived colour field and its static grain.</p>'; self::table( 'sm_appearance' );
+        echo '<h3>Media Library</h3><p>Prepare colour palettes once for existing images. New uploads are prepared automatically. Original image files are not modified.</p><button type="button" class="button" id="sm-prepare">Prepare existing images</button><p id="sm-prepare-status" role="status" aria-live="polite"></p><p>Use the Media Library checkbox to exclude an image everywhere. The CSS class <code>sm-no-atmosphere</code> excludes an element and its children.</p></div>';
+        echo '<div data-sm-panel="parallax/settings" hidden><h2>Parallax settings</h2><p>Uses the selection under <a href="#atmosphere/content" data-sm-route="atmosphere/content">Atmosphere → Content</a>, independently of the atmosphere enable switch.</p><p>Enable the module, then choose a mode in the WPBakery element’s Extra tab. Rows stay in place; section mode moves their inner content. Disable native theme parallax on the same element.</p>'; self::table( 'sm_parallax' ); echo '</div>';
+        echo '<div data-sm-panel="scroll/settings" hidden><h2>Scroll settings</h2><p>Uses the selection under <a href="#atmosphere/content" data-sm-route="atmosphere/content">Atmosphere → Content</a>, independently of the atmosphere enable switch.</p><p>Lenis smooths wheel scrolling. Touch, reduced motion and nested scroll areas keep native scrolling. Lower smoothing values feel heavier.</p>'; self::table( 'sm_scroll' ); echo '</div>';
         submit_button(); echo '</form></div>';
         wp_enqueue_script( 'sm-atmosphere-admin', plugins_url( '../assets/admin.js', __FILE__ ), array(), SM_ATMOSPHERE_VERSION, true );
         wp_localize_script( 'sm-atmosphere-admin', 'SMAtmosphereAdmin', array( 'ajaxUrl' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'sm_prepare_palettes' ), 'searchNonce' => wp_create_nonce( 'sm_search_content' ) ) );
