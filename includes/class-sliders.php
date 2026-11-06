@@ -91,7 +91,7 @@ final class Sliders {
         self::field( 'transition_duration', 'Navigation duration', $s, null, array( 300, 1800, 'ms; arrows and release settling' ) );
         self::field( 'depth', 'Card depth', $s, null, array( 0, 100, '%; Cards layout only' ) );
         self::field( 'image_parallax', 'Image parallax', $s, array( 'off' => 'Off', 'horizontal' => 'Horizontal', 'vertical' => 'Vertical' ) );
-        self::field( 'image_parallax_amount', 'Image parallax amount', $s, null, array( 0, 60, 'px; maximum offset inside each image frame' ) ); self::field( 'navigation', 'Previous / next buttons', $s );
+        self::field( 'image_parallax_amount', 'Image parallax amount', $s, null, array( 0, 60, 'px; maximum offset inside each image frame. No-crop images inset slightly to preserve all edges' ) ); self::field( 'navigation', 'Previous / next buttons', $s );
         self::field( 'click', 'Image click', $s, array( 'none' => 'No action', 'lightbox' => 'Open full image', 'project' => 'Open project (portfolio source)' ) );
         echo '</tbody></table><p>Playback pauses offscreen, while the tab is hidden and when keyboard focus enters the gallery. Hover pause is optional. Reduced motion uses a manually navigable gallery. Vertical column touch gestures keep normal page scrolling; use navigation buttons to browse the wall.</p>';
     }
@@ -139,7 +139,7 @@ final class Sliders {
             'speed' => array( 'Playback speed', 'Playback', '3–160 px per second.' ),
             'transition_duration' => array( 'Navigation duration', 'Playback', '300–1800 ms; arrows and release settling. Default 900 ms.' ),
             'depth' => array( 'Card depth', 'Layout', '0–100%; centre-card emphasis and subtle movement. Default 45.' ),
-            'image_parallax_amount' => array( 'Image parallax amount', 'Playback', '0–60 px; maximum offset inside each image frame.' ),
+            'image_parallax_amount' => array( 'Image parallax amount', 'Playback', '0–60 px; maximum offset inside each image frame. No-crop images inset slightly to preserve all edges.' ),
             'smoothness' => array( 'Inertia', 'Playback', '0–95; higher values settle more slowly.' ),
             'scroll_strength' => array( 'Scroll influence', 'Playback', '0–150%; applies to Gentle or Dynamic page scroll response.' ),
         );
@@ -169,7 +169,7 @@ final class Sliders {
             $s = self::sanitize( $a ); $title = is_scalar( $a['title'] ) ? sanitize_text_field( (string) $a['title'] ) : 'Image gallery';
         }
         $natural = 'filmstrip' === $s['layout'] && 'natural' === $s['filmstrip_sizing'];
-        if ( $natural ) { $s['fit'] = 'contain'; $s['image_parallax'] = 'off'; $s['drift'] = 0; }
+        if ( $natural ) { $s['fit'] = 'contain'; }
         $items = array();
         if ( 'posts' === $s['source'] ) {
             $type = get_post_type_object( $s['post_type'] ); if ( ! $type || ! $type->public ) { return ''; }

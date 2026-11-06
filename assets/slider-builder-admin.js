@@ -7,7 +7,7 @@
    const field=key=>panel.querySelector('[name="'+key+'"]'),value=key=>field(key)?.value||'',on=key=>['1','yes','true','on'].includes(value(key));
    const saved=Number(value('id'))>0,continuous=on('autoplay')||['gentle','dynamic'].includes(value('scroll_response'));
    const film=value('layout')==='filmstrip',sizing=value('filmstrip_sizing')||'columns',natural=film&&sizing==='natural',wall=film&&sizing!=='columns';
-   const rules={height:value('layout')==='columns'||wall,columns:value('layout')!=='cards'&&!natural,mobile_columns:value('layout')!=='cards'&&!natural,ratio:!wall,fit:!natural&&(wall||value('ratio')!=='auto'),image_parallax:!natural,image_parallax_amount:!natural&&['horizontal','vertical'].includes(value('image_parallax')),smoothness:continuous,pause_hover:continuous,easing:on('navigation')||on('drag'),transition_duration:on('navigation')||on('drag')};
+   const rules={height:value('layout')==='columns'||wall,columns:value('layout')!=='cards'&&!natural,mobile_columns:value('layout')!=='cards'&&!natural,ratio:!wall,fit:!natural&&(wall||value('ratio')!=='auto'),image_parallax:true,image_parallax_amount:['horizontal','vertical'].includes(value('image_parallax')),smoothness:continuous,pause_hover:continuous,easing:on('navigation')||on('drag'),transition_duration:on('navigation')||on('drag')};
    for(const input of panel.querySelectorAll('.wpb_vc_param_value')){
     const key=input.name,row=input.closest('.vc_shortcode-param');if(!row||!key||key==='id')continue;
     const visible=!saved&&(rules[key]??true);

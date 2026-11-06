@@ -13,8 +13,8 @@
   const get=key=>document.getElementById('sm-slider-'+key),on=key=>!!get(key)?.checked,layout=get('layout')?.value;
   const show=(key,visible)=>{const row=get(key)?.closest('tr');if(row)row.hidden=!visible;};
   const film=layout==='filmstrip',sizing=get('filmstrip_sizing')?.value||'columns',natural=film&&sizing==='natural',wall=film&&sizing!=='columns';
-  show('filmstrip_sizing',film);for(const key of ['columns','mobile_columns'])show(key,layout!=='cards'&&!natural);show('height',layout==='columns'||wall);show('wall_width',layout==='columns');show('depth',layout==='cards');show('ratio',!wall);show('fit',!natural&&(wall||get('ratio')?.value!=='auto'));show('image_parallax',!natural);
-  show('image_parallax_amount',!natural&&get('image_parallax')?.value!=='off');show('speed',on('autoplay'));show('scroll_strength',get('scroll_response')?.value!=='off');
+  show('filmstrip_sizing',film);for(const key of ['columns','mobile_columns'])show(key,layout!=='cards'&&!natural);show('height',layout==='columns'||wall);show('wall_width',layout==='columns');show('depth',layout==='cards');show('ratio',!wall);show('fit',!natural&&(wall||get('ratio')?.value!=='auto'));show('image_parallax',true);
+  show('image_parallax_amount',get('image_parallax')?.value!=='off');show('speed',on('autoplay'));show('scroll_strength',get('scroll_response')?.value!=='off');
   show('smoothness',on('autoplay')||get('scroll_response')?.value!=='off');show('pause_hover',on('autoplay')||get('scroll_response')?.value!=='off');
   for(const key of ['easing','transition_duration'])show(key,on('navigation')||on('drag'));
  }

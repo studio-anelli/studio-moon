@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.10.0
+Stable tag: 0.10.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,10 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.10.1 =
+* Show image parallax controls in every slider sizing mode; preserve all image edges for contain fit.
+* Prevent horizontal galleries from trapping vertical page scrolling.
 
 = 0.10.0 =
 * Render permanent hero fields at display density with finer tiled grain and a dedicated grain control.

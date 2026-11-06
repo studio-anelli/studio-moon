@@ -49,7 +49,7 @@ function initialize(root){
     const x=cfg.image_parallax==='horizontal',amount=cfg.image_parallax_amount,value=clamp(delta,-1,1)*amount;
     g.media.dataset.smImageParallax=cfg.image_parallax;
     setStyle(g.media,'--sm-image-x',x?value.toFixed(2)+'px':'0px');setStyle(g.media,'--sm-image-y',x?'0px':value.toFixed(2)+'px');
-    setStyle(g.media,'--sm-image-scale',String(amount>0?1+2*(amount+1)/Math.max(1,x?g.width:g.height):1));
+    setStyle(g.media,'--sm-image-scale',String(amount>0?(cfg.fit==='contain'?Math.max(.1,1-2*(amount+1)/Math.max(1,x?g.width:g.height)):1+2*(amount+1)/Math.max(1,x?g.width:g.height)):1));
    }
   }
  }
