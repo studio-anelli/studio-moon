@@ -175,3 +175,13 @@ In the Columns layout, **Layout → Column wall width** sets the centred wall to
 Manual card navigation now follows three overlapping phases: pull back into a rounded card, move laterally, then expand during the final arrival. Cover retains a brief full-width zenith around the centre; cards stay opaque during handover. Continuous playback uses the position-based arrival envelope.
 
 **Layout → Canvas border radius** (0–200px, default 0) clips the complete gallery image area in all layouts. It is separate from **Image corner radius** (individual images); navigation stays outside the rounded canvas. Shortcode attribute: `canvas_radius="32"`.
+
+## Stability pass (0.7.3)
+
+Slider geometry and image radius are measured during layout, not between card style writes every animation frame. Animation uses local layout coordinates, so an ancestor scale/translation does not change the card’s own zoom calculation. Only nearby cards receive visual updates. Unchanged image dimensions do not rebuild the loop or cancel navigation; actual layout changes preserve the remaining animation.
+
+Atmosphere observation ignores transform, card-radius and other Studio Moon animation variables while retaining image source, real background and external custom-property changes. A bounded 12-entry colour-field cache shares identical renders across loop copies. Revealed-image state follows a clone, avoiding replays when a loop is rebuilt. Detached loop copies cancel pending image/background overlays instead of retaining viewport observers.
+
+Horizontal touch interactions leave scroll position to native momentum until it settles, before autoplay resumes. Individual image parallax is skipped within slider-controlled galleries; section parallax on an outer section remains available.
+
+Regression checks cover zero per-card geometry/style reads during steady animation, field-cache reuse and bounds, background change detection, native touch momentum, unchanged-image loads, navigation, loop boundaries and reduced motion. These fix identified sources of stutter; a final subjective smoothness comparison still needs review on the active site/device.

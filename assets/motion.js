@@ -5,12 +5,13 @@ const cfg=window.SMMotionConfig||{}, reduced=matchMedia('(prefers-reduced-motion
 const states=new Map();let lenis=null, raf=0, last=0, reason='Disabled', observer;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function number(v,f,a,b){return Number.isFinite(Number(v))?clamp(Number(v),a,b):f;}
-function blocked(el){return !!el.closest('.sm-no-parallax,header,#wpadminbar,.vc_editor,.vc_inline,[data-vc-full-width-init="false"]');}
+function blocked(el){return !!el.closest('.sm-no-parallax,[data-sm-slider],header,#wpadminbar,.vc_editor,.vc_inline,[data-vc-full-width-init="false"]');}
 function prepare(el){
  if(states.has(el)||blocked(el)||el.querySelector('.sm-atmosphere-canvas'))return;
  const mode=el.classList.contains('sm-bg-parallax')?'background':el.classList.contains('sm-section-parallax')?'section':'image';
  let target,targets,frame=el;
  if(mode==='image'){
+  if(el.querySelector('[data-sm-slider]'))return;
   const img=el.matches('img')?el:el.querySelector('img');if(!img||img.closest('.sm-motion-frame'))return;
   const media=img.closest('picture')||img, parent=media.parentElement;if(!parent)return;
   // Keep the image and its atmospheric canvas in one moving coordinate system.
@@ -35,7 +36,7 @@ function prepare(el){
  }
  if(getComputedStyle(target).translate!=='none'||getComputedStyle(target).scale!=='none'){if(target._smRestore)target._smRestore();return;}
  targets=targets||[target];if(targets.some(t=>getComputedStyle(t).translate!=='none'||getComputedStyle(t).scale!=='none'))return;
- const state={el,mode,target,targets,frame,y:0};states.set(el,state);targets.forEach(t=>t.classList.add('sm-motion-target'));schedule();
+ const state={el,mode,target,targets,frame,y:0,initialized:false};states.set(el,state);targets.forEach(t=>t.classList.add('sm-motion-target'));schedule();
 }
 function scan(root=document){if(!cfg.parallax_enabled||reduced.matches)return;const selector='.sm-image-parallax,.sm-bg-parallax,.sm-section-parallax';if(root instanceof Element&&root.matches(selector))prepare(root);root.querySelectorAll?.(selector).forEach(prepare);}
 function tick(now){
@@ -46,7 +47,7 @@ function tick(now){
   const travel=number(el.dataset.smParallax,cfg[s.mode+'_parallax'],0,s.mode==='section'?80:150);
   const p=clamp((h-r.top)/(h+r.height),0,1),goal=(p-.5)*travel*(s.mode==='section'?Math.sin(Math.PI*p):1);
   const easing=el.dataset.smEasing||cfg.parallax_easing,alpha=easing==='direct'?1:1-Math.pow(1-(easing==='cinematic'?.085:.2),delta/16.67);
-  s.y+= (goal-s.y)*alpha;if(Math.abs(goal-s.y)<.05)s.y=goal;else settling=true;
+  if(!s.initialized){s.y=goal;s.initialized=true;}else s.y+= (goal-s.y)*alpha;if(Math.abs(goal-s.y)<.05)s.y=goal;else settling=true;
   s.targets.forEach(t=>{t.style.translate='0 '+s.y.toFixed(3)+'px';});
   if(s.mode==='image')s.target.style.scale=String(1+(travel+2)/r.height);
   if(s.mode==='background'){
@@ -82,7 +83,7 @@ function start(){
  addEventListener('scroll',schedule,{passive:true});addEventListener('resize',()=>{lenis?.resize();schedule();},{passive:true});
  reduced.addEventListener('change',preference);coarse.addEventListener('change',smooth);
  addEventListener('pagehide',()=>{lenis?.stop();});addEventListener('pageshow',()=>{lenis?.start();lenis?.resize();schedule();});
- window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.4.0',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
+ window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.7.3',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.2
+Stable tag: 0.7.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,14 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.7.3 =
+* Cache slider geometry instead of interleaving card measurements and style writes every frame.
+* Ignore motion-only atmosphere mutations, reuse bounded cached colour-field renders and release overlays for removed loop copies.
+* Preserve transitions across unchanged image loads and legitimate layout updates.
+* Let native touch momentum settle before autoplay resumes.
+* Avoid per-image parallax competing with slider-owned image motion.
+
 
 = 0.7.2 =
 * Refine card handover: pull back, travel as a rounded card, then expand at arrival.

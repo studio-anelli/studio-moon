@@ -22,27 +22,37 @@ function initialize(root){
  const extent=el=>vertical?el.offsetHeight:el.offsetWidth;
  const size=c=>vertical?c.view.clientHeight:c.view.clientWidth;
  const max=c=>Math.max(0,vertical?c.view.scrollHeight-c.view.clientHeight:c.view.scrollWidth-c.view.clientWidth);
+ const limit=c=>c.maximum??max(c);
  function clone(item){const el=item.cloneNode(true);el.dataset.smClone='1';el.setAttribute('aria-hidden','true');el.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));el.removeAttribute('id');el.querySelectorAll('a,button,input,select,textarea,[tabindex]').forEach(n=>n.tabIndex=-1);el.querySelectorAll('.sm-atmosphere-canvas').forEach(n=>n.remove());el.querySelectorAll('img').forEach(img=>{img.loading='eager';});return el;}
  function looping(c){return !!cfg.loop&&!isReduced()&&(vertical?originals.length>1:c.items.length>1);}
  function normalize(c){if(!c.period||!looping(c))return;const relative=c.target-c.base;const cycles=Math.floor(relative/c.period);if(cycles){const delta=cycles*c.period;c.target-=delta;c.current-=delta;if(drag?.channel===c)drag.startPosition-=delta;}}
+ function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value);}
  function decorate(c){
-  if(isReduced())return;
-  const radius=parseFloat(getComputedStyle(root).getPropertyValue('--sm-gallery-radius'))||0;
-  if(cfg.layout==='cards'||cfg.drift)for(const item of c.list.children){
-   const r=item.getBoundingClientRect(),v=c.view.getBoundingClientRect();const delta=clamp((vertical?(r.top+r.height/2-v.top-v.height/2):(r.left+r.width/2-v.left-v.width/2))/Math.max(1,size(c)),-1.5,1.5);
+  if(isReduced()||!c.geometry)return;
+  // All geometry is captured at layout time; no read/write/read layout loop in animation.
+  const span=c.viewportSize||1,centre=c.current+span/2-c.padding;
+  if(cfg.layout==='cards'||cfg.drift)for(const g of c.geometry){
+   const item=g.item,delta=clamp((g.start+g.length/2-centre)/span,-1.5,1.5);
+   if(Math.abs(delta)>1.4)continue;
    if(cfg.layout==='cards'){
-    const distance=Math.abs(delta)*size(c)/Math.max(1,extent(item)),depth=cfg.depth/100;
+    const distance=Math.abs(delta)*span/Math.max(1,g.length),depth=cfg.depth/100;
     const arrival=1-smoothRange(distance,.045,.68),rest=1-depth*.24;
-    const peak=cfg.fit==='cover'?Math.max(1,v.width/Math.max(1,r.width)):1;
-    // Pull back, travel as a card, then expand only at the final arrival.
+    const peak=cfg.fit==='cover'?Math.max(1,span/Math.max(1,g.width)):1;
     const progress=c.tween?.progress;
     const handover=progress===undefined?1:1-smoothRange(progress,0,.20)*(1-smoothRange(progress,.76,1));
     const focus=arrival*handover,scale=rest+(peak-rest)*focus;
-    item.style.setProperty('--sm-card-scale',String(scale));item.style.setProperty('--sm-card-opacity','1');
-    item.style.setProperty('--sm-card-radius',(radius+(Math.max(radius,18)-radius)*(1-focus))+'px');item.style.zIndex=String(100-Math.round(clamp(distance,0,1)*100));
+    setStyle(item,'--sm-card-scale',scale.toFixed(5));setStyle(item,'--sm-card-opacity','1');
+    setStyle(item,'--sm-card-radius',(c.imageRadius+(Math.max(c.imageRadius,18)-c.imageRadius)*(1-focus)).toFixed(2)+'px');
+    setStyle(item,'z-index',String(100-Math.round(clamp(distance,0,1)*100)));
    }
-   if(cfg.drift){const media=item.querySelector('.sm-slide-media');if(media){media.dataset.smDrift='';media.style.setProperty('--sm-slide-drift',(delta*6).toFixed(2)+'px');}}
+   if(cfg.drift&&g.media){if(!g.media.hasAttribute('data-sm-drift'))g.media.dataset.smDrift='';setStyle(g.media,'--sm-slide-drift',(delta*6).toFixed(2)+'px');}
   }
+ }
+ function captureGeometry(c){
+  c.viewportSize=size(c);const style=getComputedStyle(c.view);c.padding=parseFloat(vertical?style.paddingTop:style.paddingLeft)||0;
+  c.imageRadius=parseFloat(getComputedStyle(root).getPropertyValue('--sm-gallery-radius'))||0;
+  c.geometry=[...c.list.children].map(item=>({item,start:offset(item),length:extent(item),width:item.offsetWidth,media:item.querySelector('.sm-slide-media')}));
+  c.maximum=max(c);
  }
  function measure(c,reset=false){
   c.list.querySelectorAll('[data-sm-clone]').forEach(el=>el.remove());
@@ -56,10 +66,12 @@ function initialize(root){
    c.list.prepend(before);c.list.append(after);c.base=offset(c.items[0]);
    const next=c.items[c.items.length-1].nextElementSibling;c.period=next?offset(next)-c.base:rawPeriod;
   }
-  c.tween=null;c.current=c.target=reset?c.base:clamp(c.base+c.relative,0,max(c));normalize(c);write(c,c.current);decorate(c);
+  captureGeometry(c);
+  if(reset){c.tween=null;c.current=c.target=c.base;}else{const ratio=c.previousPeriod&&c.period?c.period/c.previousPeriod:1;c.current=clamp(c.base+c.relative*ratio,0,c.maximum);c.target=c.current+c.remaining*ratio;if(c.tween){c.tween.from=c.base+(c.tween.from-c.previousBase)*ratio;c.tween.to=c.base+(c.tween.to-c.previousBase)*ratio;}}
+  normalize(c);write(c,c.current);decorate(c);
  }
  function build(){
-  cancelAnimationFrame(raf);raf=0;drag=null;channels=[];
+  cancelAnimationFrame(raf);raf=0;drag=null;channels.forEach(c=>clearTimeout(c.touchTimer));channels=[];
   // Moving original nodes preserves attachment markup and project links.
   originals.forEach(el=>{el.style.removeProperty('z-index');el.style.removeProperty('--sm-card-scale');el.style.removeProperty('--sm-card-opacity');el.style.removeProperty('--sm-card-radius');el.querySelectorAll('[data-sm-drift]').forEach(media=>{media.removeAttribute('data-sm-drift');media.style.removeProperty('--sm-slide-drift');});});
   const count=vertical?Math.min(originals.length,mobile.matches?cfg.mobile_columns:cfg.columns):1;
@@ -70,8 +82,8 @@ function initialize(root){
    const list=document.createElement('ul');list.className='sm-gallery-list';
    const items=vertical?originals.filter((_,index)=>index%count===i):originals;
    for(const el of items)list.append(el);view.append(list);fragment.append(view);
-   const c={view,list,items,direction:vertical&&i%2?-1:1,speedFactor:vertical?[.78,1.14,.94,1.28,.86,1.06][i%6]:1,current:0,target:0,base:0,period:0,relative:0,tween:null,expected:0};channels.push(c);
-   view.addEventListener('scroll',()=>{if(drag?.channel===c)return;const actual=position(c);if(Math.abs(actual-c.expected)>2){c.tween=null;c.current=c.target=actual;normalize(c);write(c,c.current);decorate(c);}} ,{passive:true});
+   const c={view,list,items,direction:vertical&&i%2?-1:1,speedFactor:vertical?[.78,1.14,.94,1.28,.86,1.06][i%6]:1,current:0,target:0,base:0,period:0,relative:0,tween:null,expected:0,touching:false,previousBase:0,remaining:0};channels.push(c);
+   view.addEventListener('scroll',()=>{if(drag?.channel===c)return;const actual=position(c);if(c.touching){c.tween=null;c.current=c.target=actual;c.expected=actual;settleTouch(c);decorate(c);return;}if(Math.abs(actual-c.expected)>2){c.tween=null;c.current=c.target=actual;normalize(c);write(c,c.current);decorate(c);}} ,{passive:true});
    view.addEventListener('keydown',event=>{
     if(event.target.matches('a,button,input,select,textarea'))return;
     const next=event.key===(vertical?'ArrowDown':'ArrowRight'),prev=event.key===(vertical?'ArrowUp':'ArrowLeft');
@@ -83,15 +95,16 @@ function initialize(root){
     c.tween=null;c.target=c.current;drag={channel:c,start:vertical?event.clientY:event.clientX,startPosition:c.current,pointer:event.pointerId,moved:false,last:performance.now(),lastPosition:c.current,velocity:0};
    });
    if(!vertical){
-    view.addEventListener('touchstart',()=>{focused=true;cancelAnimationFrame(raf);raf=0;},{passive:true});
-    const endTouch=()=>{focused=!!root.contains(document.activeElement);c.current=c.target=position(c);normalize(c);write(c,c.current);snap(c);if(c.target!==c.current)animateTo(c,c.target);ensure();};
+    view.addEventListener('touchstart',()=>{c.touching=true;c.fingerDown=true;c.tween=null;clearTimeout(c.touchTimer);cancelAnimationFrame(raf);raf=0;},{passive:true});
+    const endTouch=()=>{c.fingerDown=false;settleTouch(c);};
     view.addEventListener('touchend',endTouch,{passive:true});view.addEventListener('touchcancel',endTouch,{passive:true});
    }
   }
   wall.replaceChildren(fragment);root.classList.add('sm-gallery-ready');root.classList.toggle('sm-gallery-draggable',!!cfg.drag);root.classList.toggle('sm-gallery-no-drag',!cfg.drag);
-  channels.forEach(c=>measure(c,true));last=0;ensure();
+  channels.forEach(c=>{measure(c,true);c.layoutSignature=[c.view.clientWidth,c.view.clientHeight,...c.items.flatMap(item=>[item.offsetWidth,item.offsetHeight])].join(':');});last=0;ensure();
  }
- function allowed(){return visible&&!document.hidden&&!paused&&!hover&&!focused&&!drag&&!lightbox;}
+ function settleTouch(c){clearTimeout(c.touchTimer);if(c.fingerDown)return;c.touchTimer=setTimeout(()=>{c.touching=false;c.current=c.target=position(c);normalize(c);write(c,c.current);snap(c);if(c.target!==c.current)animateTo(c,c.target);ensure();},140);}
+ function allowed(){return !channels.some(c=>c.touching)&&visible&&!document.hidden&&!paused&&!hover&&!focused&&!drag&&!lightbox;}
  function tick(now){
   raf=0;if(!root.isConnected){destroy();return;}
   const dt=last?Math.min(.05,(now-last)/1000):1/60;last=now;let settling=false;
@@ -99,8 +112,8 @@ function initialize(root){
   impulse*=Math.exp(-dt*5);
   for(const c of channels){
    if(moving&&!c.tween){if(autoplay())c.target+=cfg.speed*dt*c.direction*c.speedFactor;if(scrollDriven())c.target+=impulse*dt*c.direction*c.speedFactor;}
-   if(!looping(c))c.target=clamp(c.target,0,max(c));
-   if(drag?.channel!==c){
+   if(!looping(c))c.target=clamp(c.target,0,limit(c));
+   if(drag?.channel!==c&&!c.touching){
     if(c.tween){
      const tween=c.tween;if(tween.start===null)tween.start=now;
      tween.progress=isReduced()?1:clamp((now-tween.start)/cfg.transition_duration,0,1);
@@ -120,7 +133,7 @@ function initialize(root){
  function ensure(force=false){if(force&&!visible){const r=root.getBoundingClientRect();visible=r.bottom>0&&r.top<innerHeight;}if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(tick);}
  function snap(c){if(cfg.layout!=='cards'||(autoplay()&&!paused)||scrollDriven())return;const step=extent(c.items[0])+(parseFloat(getComputedStyle(c.list).gap)||0);if(step)c.target=c.base+Math.round((c.target-c.base)/step)*step;}
  function animateTo(c,target){
-  if(!looping(c))target=clamp(target,0,max(c));
+  if(!looping(c))target=clamp(target,0,limit(c));
   if(isReduced()){c.tween=null;c.current=c.target=target;write(c,target);decorate(c);return;}
   c.tween={from:c.current,to:target,start:null,progress:0};c.target=target;impulse=0;ensure(true);
  }
@@ -128,9 +141,9 @@ function initialize(root){
   // Use measured slide positions, including natural image proportions and responsive gaps.
   for(const c of only?[only]:channels){
    const dir=direction*(vertical?c.direction:1),anchor=c.tween?c.tween.to:c.current;
-   const positions=[...c.list.children].map(offset);
+   const positions=(c.geometry||[]).map(g=>g.start);
    const candidates=positions.filter(p=>dir>0?p>anchor+2:p<anchor-2);
-   const target=candidates.length?(dir>0?Math.min(...candidates):Math.max(...candidates)):(dir>0?max(c):0);
+   const target=candidates.length?(dir>0?Math.min(...candidates):Math.max(...candidates)):(dir>0?limit(c):0);
    animateTo(c,target);
   }
   if(status)status.textContent=direction>0?'Next images':'Previous images';ensure(true);
@@ -154,7 +167,9 @@ function initialize(root){
  const pageScroll=()=>{const next=scrollY,now=performance.now(),dy=next-lastScroll,dt=Math.max(8,now-lastScrollTime);lastScroll=next;lastScrollTime=now;
   if(!scrollDriven()||!allowed())return;const velocity=dy/dt*1000,acceleration=cfg.scroll_response==='dynamic'?1+Math.min(2,Math.abs(velocity)/1500):1;impulse=clamp(impulse+velocity*cfg.scroll_strength/100*.35*acceleration,-1000,1000);ensure();};
  addEventListener('scroll',pageScroll,{passive:true});
- let resizeTimer;const resize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{for(const c of channels){c.relative=c.current-c.base;measure(c);}ensure();},100);};
+ let resizeTimer;const resize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{
+  for(const c of channels){const signature=[c.view.clientWidth,c.view.clientHeight,...c.items.flatMap(item=>[item.offsetWidth,item.offsetHeight])].join(':');if(signature===c.layoutSignature)continue;c.layoutSignature=signature;c.previousPeriod=c.period;c.previousBase=c.base;c.relative=c.current-c.base;c.remaining=c.target-c.current;measure(c);}ensure();
+ },100);};
  const ro=new ResizeObserver(resize);ro.observe(wall);
  const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;last=0;if(visible)ensure();else{cancelAnimationFrame(raf);raf=0;}});io.observe(root);
  // Loop copies fire load even from cache. Rebuilding for those loads creates an endless reset.
@@ -168,7 +183,7 @@ function initialize(root){
   close.addEventListener('click',()=>lightbox.close());lightbox.addEventListener('click',event=>{if(event.target===lightbox){const r=lightbox.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)lightbox.close();}});
   lightbox.addEventListener('close',()=>{lightbox.remove();lightbox=null;returnFocus?.focus({preventScroll:true});ensure();},{once:true});lightbox.showModal();close.focus();
  }
- function destroy(){cancelAnimationFrame(raf);clearTimeout(resizeTimer);ro.disconnect();io.disconnect();window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);window.removeEventListener('blur',up);window.removeEventListener('scroll',pageScroll);document.removeEventListener('visibilitychange',visibility);reduced.removeEventListener('change',preference);mobile.removeEventListener('change',build);lightbox?.close();instances.delete(root);}
+ function destroy(){channels.forEach(c=>clearTimeout(c.touchTimer));cancelAnimationFrame(raf);clearTimeout(resizeTimer);ro.disconnect();io.disconnect();window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);window.removeEventListener('blur',up);window.removeEventListener('scroll',pageScroll);document.removeEventListener('visibilitychange',visibility);reduced.removeEventListener('change',preference);mobile.removeEventListener('change',build);lightbox?.close();instances.delete(root);}
  instances.set(root,{destroy});build();if(controls)controls.hidden=false;const pause=root.querySelector('[data-sm-pause]');if(pause)pause.hidden=isReduced();
 }
 function scan(root=document){if(root instanceof Element&&root.matches('[data-sm-slider]'))initialize(root);root.querySelectorAll?.('[data-sm-slider]').forEach(initialize);}
