@@ -185,3 +185,9 @@ Atmosphere observation ignores transform, card-radius and other Studio Moon anim
 Horizontal touch interactions leave scroll position to native momentum until it settles, before autoplay resumes. Individual image parallax is skipped within slider-controlled galleries; section parallax on an outer section remains available.
 
 Regression checks cover zero per-card geometry/style reads during steady animation, field-cache reuse and bounds, background change detection, native touch momentum, unchanged-image loads, navigation, loop boundaries and reduced motion. These fix identified sources of stutter; a final subjective smoothness comparison still needs review on the active site/device.
+
+### Trackpad routing (0.7.4)
+
+Lenis smoothWheel handles mouse wheels and trackpad wheel events. Horizontal galleries now use `data-lenis-prevent-horizontal`, so horizontal swipes stay in the gallery and vertical trackpad gestures keep Lenis page scrolling. Device-level coarse-pointer detection no longer disables Lenis wholesale: `syncTouch:false` preserves native touch while external mouse/trackpad wheel input is still smoothed. Reduced motion, scrollable nested content and another active Lenis instance remain respected.
+
+Lenis must be enabled under **Scroll → Settings**, and the page must be included by the shared **Atmosphere → Content** selection. Merely adding a slider does not enable page scrolling. Cached HTML generated with scrolling disabled must be cleared after saving the settings.

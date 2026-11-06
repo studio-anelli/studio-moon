@@ -1,7 +1,7 @@
 /* Studio Moon motion. Lenis is optional; parallax also works with native scrolling. */
 (() => {
 'use strict';
-const cfg=window.SMMotionConfig||{}, reduced=matchMedia('(prefers-reduced-motion: reduce)'), coarse=matchMedia('(pointer: coarse)');
+const cfg=window.SMMotionConfig||{}, reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const states=new Map();let lenis=null, raf=0, last=0, reason='Disabled', observer;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function number(v,f,a,b){return Number.isFinite(Number(v))?clamp(Number(v),a,b):f;}
@@ -63,7 +63,7 @@ function schedule(){if(!raf&&!reduced.matches)raf=requestAnimationFrame(tick);}
 function smooth(){
  if(lenis){lenis.destroy();if(window.__studioMoonLenis===lenis)delete window.__studioMoonLenis;if(window.lenis===lenis)delete window.lenis;lenis=null;}
  if(!cfg.scroll_enabled){reason='Disabled';return;}
- if(reduced.matches||coarse.matches){reason='Native scrolling: motion preference or touch';return;}
+ if(reduced.matches){reason='Native scrolling: reduced motion preference';return;}
  if(window.lenis||window.__durfLenis||document.documentElement.classList.contains('lenis')){reason='Existing smooth scrolling';return;}
  if(typeof window.Lenis!=='function'){reason='Lenis unavailable; native scrolling';return;}
  try{
@@ -81,9 +81,9 @@ function start(){
  observer=new MutationObserver(records=>{for(const record of records){for(const node of record.addedNodes)if(node.nodeType===1)scan(node);if(record.removedNodes.length)scan(record.target);if(record.type==='attributes'){const marked=record.target.closest('.sm-bg-parallax,.sm-image-parallax');if(marked&&!states.has(marked))prepare(marked);}}});
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
  addEventListener('scroll',schedule,{passive:true});addEventListener('resize',()=>{lenis?.resize();schedule();},{passive:true});
- reduced.addEventListener('change',preference);coarse.addEventListener('change',smooth);
+ reduced.addEventListener('change',preference);
  addEventListener('pagehide',()=>{lenis?.stop();});addEventListener('pageshow',()=>{lenis?.start();lenis?.resize();schedule();});
- window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.7.3',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
+ window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.7.4',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

@@ -78,7 +78,7 @@ function initialize(root){
   const fragment=document.createDocumentFragment();if(vertical)wall.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';
   for(let i=0;i<count;i++){
    const view=document.createElement('div');view.className='sm-gallery-viewport';view.tabIndex=0;view.setAttribute('aria-label',vertical?'Image column '+(i+1):'Gallery images');
-   if(!vertical)view.setAttribute('data-lenis-prevent-wheel','');
+   if(!vertical)view.setAttribute('data-lenis-prevent-horizontal','');
    const list=document.createElement('ul');list.className='sm-gallery-list';
    const items=vertical?originals.filter((_,index)=>index%count===i):originals;
    for(const el of items)list.append(el);view.append(list);fragment.append(view);
