@@ -7,5 +7,15 @@
  document.getElementById('sm-slider-choose').addEventListener('click',()=>{const frame=wp.media({title:'Choose slider images',library:{type:'image'},multiple:'add',button:{text:'Use selected images'}});frame.on('open',()=>{const selection=frame.state().get('selection');for(const id of ids())selection.add(wp.media.attachment(id));});frame.on('select',()=>{const selected=frame.state().get('selection').toJSON(),byId=new Map(selected.map(a=>[Number(a.id),a]));const ordered=ids().filter(id=>byId.has(id));for(const a of selected)if(!ordered.includes(Number(a.id)))ordered.push(Number(a.id));list.replaceChildren(...ordered.map(id=>item(byId.get(id))));sync();});frame.open();});
  list.addEventListener('click',e=>{const button=e.target.closest('button'),li=button?.closest('li');if(!li)return;if(button.hasAttribute('data-sm-earlier')&&li.previousElementSibling)list.insertBefore(li,li.previousElementSibling);if(button.hasAttribute('data-sm-later')&&li.nextElementSibling)list.insertBefore(li.nextElementSibling,li);if(button.hasAttribute('data-sm-remove'))li.remove();sync();});
  $(list).sortable({items:'>li',cancel:'button,a,input',update:sync});sync();
- const source=document.getElementById('sm-slider-source');function toggle(){for(const section of document.querySelectorAll('[data-sm-slider-source]'))section.hidden=section.dataset.smSliderSource!==source.value;}source.addEventListener('change',toggle);toggle();
+ const source=document.getElementById('sm-slider-source');
+ function toggle(){
+  for(const section of document.querySelectorAll('[data-sm-slider-source]'))section.hidden=section.dataset.smSliderSource!==source.value;
+  const get=key=>document.getElementById('sm-slider-'+key),on=key=>!!get(key)?.checked,layout=get('layout')?.value;
+  const show=(key,visible)=>{const row=get(key)?.closest('tr');if(row)row.hidden=!visible;};
+  for(const key of ['columns','mobile_columns'])show(key,layout!=='cards');show('height',layout==='columns');show('depth',layout==='cards');show('fit',get('ratio')?.value!=='auto');
+  show('speed',on('autoplay'));show('scroll_strength',get('scroll_response')?.value!=='off');
+  show('smoothness',on('autoplay')||get('scroll_response')?.value!=='off');show('pause_hover',on('autoplay')||get('scroll_response')?.value!=='off');
+  for(const key of ['easing','transition_duration'])show(key,on('navigation')||on('drag'));
+ }
+ document.addEventListener('change',toggle);toggle();
 })(jQuery);

@@ -7,7 +7,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function ease(t,mode){if(mode==='cinematic')return t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2;if(mode==='soft')return t*t*t*(t*(t*6-15)+10);return 1-Math.pow(1-t,4);}
 function initialize(root){
  if(instances.has(root))return;
- let cfg;try{cfg=JSON.parse(root.dataset.smSlider);}catch{return;}cfg.easing=cfg.easing||'editorial';cfg.transition_duration=clamp(Number(cfg.transition_duration)||900,300,1800);cfg.depth=clamp(Number(cfg.depth??45),0,100);
+ let cfg;try{cfg=JSON.parse(root.dataset.smSlider);}catch{return;}cfg.easing=cfg.easing||'editorial';cfg.transition_duration=clamp(Number(cfg.transition_duration)||900,300,1800);cfg.depth=clamp(Number(cfg.depth??45),0,100);cfg.fit=cfg.fit||getComputedStyle(root).getPropertyValue('--sm-gallery-fit').trim()||'cover';root.classList.toggle('sm-slider--cover',cfg.fit==='cover');
  const wall=root.querySelector('.sm-gallery-wall'),initial=root.querySelector('.sm-gallery-list');if(!initial)return;
  const originals=[...initial.children];if(!originals.length)return;
  let channels=[],raf=0,last=0,visible=false,paused=false,hover=false,focused=false,drag=null,suppress=false,impulse=0,lastScroll=scrollY,lastScrollTime=performance.now(),lightbox=null,returnFocus=null;
@@ -21,13 +21,19 @@ function initialize(root){
  const size=c=>vertical?c.view.clientHeight:c.view.clientWidth;
  const max=c=>Math.max(0,vertical?c.view.scrollHeight-c.view.clientHeight:c.view.scrollWidth-c.view.clientWidth);
  function clone(item){const el=item.cloneNode(true);el.dataset.smClone='1';el.setAttribute('aria-hidden','true');el.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));el.removeAttribute('id');el.querySelectorAll('a,button,input,select,textarea,[tabindex]').forEach(n=>n.tabIndex=-1);el.querySelectorAll('.sm-atmosphere-canvas').forEach(n=>n.remove());el.querySelectorAll('img').forEach(img=>{img.loading='eager';});return el;}
- function looping(c){return !!cfg.loop&&!isReduced()&&c.items.length>1;}
+ function looping(c){return !!cfg.loop&&!isReduced()&&(vertical?originals.length>1:c.items.length>1);}
  function normalize(c){if(!c.period||!looping(c))return;const relative=c.target-c.base;const cycles=Math.floor(relative/c.period);if(cycles){const delta=cycles*c.period;c.target-=delta;c.current-=delta;if(drag?.channel===c)drag.startPosition-=delta;}}
  function decorate(c){
   if(isReduced())return;
   if(cfg.layout==='cards'||cfg.drift)for(const item of c.list.children){
    const r=item.getBoundingClientRect(),v=c.view.getBoundingClientRect();const delta=clamp((vertical?(r.top+r.height/2-v.top-v.height/2):(r.left+r.width/2-v.left-v.width/2))/Math.max(1,size(c)),-1.5,1.5);
-   if(cfg.layout==='cards'){const d=clamp(Math.abs(delta)*1.5,0,1),falloff=d*d*(3-2*d),depth=cfg.depth/100;const breath=c.tween?Math.sin(Math.PI*c.tween.progress)*depth*.018:0;item.style.setProperty('--sm-card-scale',String(1-falloff*depth*.24-breath));item.style.setProperty('--sm-card-opacity',String(1-falloff*depth*.12));}
+   if(cfg.layout==='cards'){
+    const d=clamp(Math.abs(delta)*1.5,0,1),falloff=d*d*(3-2*d),depth=cfg.depth/100;
+    // Cover reaches the full gallery width at the centre, then recedes into a card.
+    const peak=cfg.fit==='cover'?Math.max(1,v.width/Math.max(1,r.width)):1;
+    const scale=peak+(1-depth*.24-peak)*falloff;
+    item.style.setProperty('--sm-card-scale',String(scale));item.style.setProperty('--sm-card-opacity',String(1-falloff*depth*.12));item.style.zIndex=String(100-Math.round(d*100));
+   }
    if(cfg.drift){const media=item.querySelector('.sm-slide-media');if(media){media.dataset.smDrift='';media.style.setProperty('--sm-slide-drift',(delta*6).toFixed(2)+'px');}}
   }
  }
@@ -48,7 +54,7 @@ function initialize(root){
  function build(){
   cancelAnimationFrame(raf);raf=0;drag=null;channels=[];
   // Moving original nodes preserves attachment markup and project links.
-  originals.forEach(el=>{el.style.removeProperty('--sm-card-scale');el.style.removeProperty('--sm-card-opacity');el.querySelectorAll('[data-sm-drift]').forEach(media=>{media.removeAttribute('data-sm-drift');media.style.removeProperty('--sm-slide-drift');});});
+  originals.forEach(el=>{el.style.removeProperty('z-index');el.style.removeProperty('--sm-card-scale');el.style.removeProperty('--sm-card-opacity');el.querySelectorAll('[data-sm-drift]').forEach(media=>{media.removeAttribute('data-sm-drift');media.style.removeProperty('--sm-slide-drift');});});
   const count=vertical?Math.min(originals.length,mobile.matches?cfg.mobile_columns:cfg.columns):1;
   const fragment=document.createDocumentFragment();if(vertical)wall.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';
   for(let i=0;i<count;i++){
@@ -57,7 +63,7 @@ function initialize(root){
    const list=document.createElement('ul');list.className='sm-gallery-list';
    const items=vertical?originals.filter((_,index)=>index%count===i):originals;
    for(const el of items)list.append(el);view.append(list);fragment.append(view);
-   const c={view,list,items,direction:vertical&&i%2?-1:1,current:0,target:0,base:0,period:0,relative:0,tween:null,expected:0};channels.push(c);
+   const c={view,list,items,direction:vertical&&i%2?-1:1,speedFactor:vertical?[.78,1.14,.94,1.28,.86,1.06][i%6]:1,current:0,target:0,base:0,period:0,relative:0,tween:null,expected:0};channels.push(c);
    view.addEventListener('scroll',()=>{if(drag?.channel===c)return;const actual=position(c);if(Math.abs(actual-c.expected)>2){c.tween=null;c.current=c.target=actual;normalize(c);write(c,c.current);decorate(c);}} ,{passive:true});
    view.addEventListener('keydown',event=>{
     if(event.target.matches('a,button,input,select,textarea'))return;
@@ -85,7 +91,7 @@ function initialize(root){
   const moving=allowed()&&!isReduced();
   impulse*=Math.exp(-dt*5);
   for(const c of channels){
-   if(moving&&!c.tween){if(autoplay())c.target+=cfg.speed*dt*c.direction;if(scrollDriven())c.target+=impulse*dt*c.direction;}
+   if(moving&&!c.tween){if(autoplay())c.target+=cfg.speed*dt*c.direction*c.speedFactor;if(scrollDriven())c.target+=impulse*dt*c.direction*c.speedFactor;}
    if(!looping(c))c.target=clamp(c.target,0,max(c));
    if(drag?.channel!==c){
     if(c.tween){

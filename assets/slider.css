@@ -58,3 +58,6 @@
 .sm-slider .sm-gallery-list { overflow-anchor:none; }
 .sm-slider .sm-gallery-controls { position:relative; z-index:2; }
 .sm-slider .sm-gallery-controls button { pointer-events:auto; touch-action:manipulation; }
+
+.sm-slider--cards .sm-slide { position:relative; }
+.sm-slider--cards.sm-slider--cover .sm-gallery-viewport { padding-block:0; overflow-y:hidden; }

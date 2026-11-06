@@ -155,3 +155,13 @@ Loop-copy image loads no longer rebuild the gallery. Cached cloned images previo
 ### Slider controls (0.6.2)
 
 The visible Pause motion button has been removed. Optional previous/next buttons remain. Hover pause, offscreen/hidden-tab/focus pauses and reduced-motion behaviour are unchanged.
+
+## Layout refinements (0.7.0)
+
+Vertical columns keep alternating directions and use different stable speed multipliers: the first three are 0.78×, 1.14× and 0.94× the playback speed. Scroll response uses the same relative speeds. This applies automatically, including when desktop/mobile column counts change.
+
+For Cards with Cover fit, the centred card grows to the full gallery width at its zenith and recedes into a smaller card as it moves away. The viewport crops the expanded image to fill the stage. Contain retains the card treatment; Card depth still controls recession.
+
+WPBakery uses native dependencies to hide column counts in Cards, wall height outside Columns, card depth outside Cards, playback speed without autoplay and scroll influence when scroll response is off. Compound conditions also hide inertia and hover pause without continuous motion, and inline settings when a saved slider ID is entered. The saved-slider editor follows the same visibility rules. Hidden controls stay in the form so switching layouts does not erase settings.
+
+Validation: server and DOM checks cover native field dependencies, preserved hidden values, distinct column velocities, full-width card geometry and neighbouring-card recession. Browser preview was unavailable for this revision; final appearance should be reviewed in the active theme.

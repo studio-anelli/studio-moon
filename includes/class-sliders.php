@@ -39,7 +39,9 @@ final class Sliders {
         add_meta_box( 'sm-slider-playback', 'Playback and interaction', array( __CLASS__, 'playback_box' ), self::TYPE, 'normal' );
     }
     public static function admin_assets( $hook ) {
-        $screen = get_current_screen(); if ( ! $screen || self::TYPE !== $screen->post_type || ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) { return; }
+        $screen = get_current_screen();
+        if ( function_exists( 'vc_map' ) && in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) { wp_enqueue_script( 'sm-slider-builder-admin', plugins_url( '../assets/slider-builder-admin.js', __FILE__ ), array( 'jquery' ), SM_ATMOSPHERE_VERSION, true ); }
+        if ( ! $screen || self::TYPE !== $screen->post_type || ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) { return; }
         wp_enqueue_media();
         wp_enqueue_script( 'sm-slider-admin', plugins_url( '../assets/slider-admin.js', __FILE__ ), array( 'jquery', 'jquery-ui-sortable' ), SM_ATMOSPHERE_VERSION, true );
     }
@@ -104,7 +106,7 @@ final class Sliders {
         if ( ! function_exists( 'vc_map' ) ) { return; }
         $defaults = self::defaults();
         $params = array(
-            array( 'type' => 'textfield', 'heading' => 'Gallery label', 'param_name' => 'title', 'value' => 'Image gallery', 'group' => 'Content', 'description' => 'Accessible label; no visible heading is added.' ),
+            array( 'type' => 'textfield', 'heading' => 'Gallery label', 'edit_field_class' => 'vc_col-sm-12 sm-slider-builder-label', 'param_name' => 'title', 'value' => 'Image gallery', 'group' => 'Content', 'description' => 'Accessible label; no visible heading is added.' ),
             array( 'type' => 'dropdown', 'heading' => 'Source', 'param_name' => 'source', 'value' => array( 'Media Library images' => 'images', 'Portfolio / posts' => 'posts' ), 'std' => 'images', 'group' => 'Content' ),
             array( 'type' => 'attach_images', 'heading' => 'Images', 'param_name' => 'ids', 'group' => 'Content', 'admin_label' => true, 'dependency' => array( 'element' => 'source', 'value' => 'images' ), 'description' => 'Choose multiple images, then drag their thumbnails to set the order.' ),
         );
@@ -136,6 +138,15 @@ final class Sliders {
         foreach ( array( 'captions' => 'Show captions / project titles', 'autoplay' => 'Continuous playback', 'loop' => 'Seamless looping', 'pause_hover' => 'Pause on hover', 'drag' => 'Mouse drag / touch swipe', 'navigation' => 'Previous / next buttons', 'drift' => 'Subtle image drift' ) as $key => $label ) {
             $params[] = array( 'type' => 'dropdown', 'heading' => $label, 'param_name' => $key, 'group' => 'captions' === $key ? 'Layout' : 'Playback', 'value' => array( 'No' => '0', 'Yes' => '1' ), 'std' => (string) $defaults[$key] );
         }
+        $dependencies = array(
+            'columns' => array( 'layout', array( 'filmstrip', 'columns' ) ),
+            'mobile_columns' => array( 'layout', array( 'filmstrip', 'columns' ) ),
+            'height' => array( 'layout', array( 'columns' ) ), 'depth' => array( 'layout', array( 'cards' ) ),
+            'speed' => array( 'autoplay', array( '1' ) ),
+            'scroll_strength' => array( 'scroll_response', array( 'gentle', 'dynamic' ) ),
+            'fit' => array( 'ratio', array( '4/3', '16/9', '3/2', '1/1', '3/4' ) ),
+        );
+        foreach ( $params as &$param ) { if ( isset( $dependencies[$param['param_name']] ) ) { $rule = $dependencies[$param['param_name']]; $param['dependency'] = array( 'element' => $rule[0], 'value' => $rule[1] ); } } unset( $param );
         vc_map( array( 'name' => 'Studio Moon Slider', 'base' => 'studio_moon_slider', 'category' => 'Content', 'description' => 'Images, cards or a moving column wall', 'params' => $params ) );
     }
     public static function shortcode( $atts ) {
@@ -165,7 +176,7 @@ final class Sliders {
         }
         if ( ! $slides ) { return ''; }
         wp_enqueue_script( 'sm-slider' );
-        $options = array_intersect_key( $s, array_flip( array( 'layout', 'columns', 'mobile_columns', 'autoplay', 'speed', 'loop', 'pause_hover', 'drag', 'scroll_response', 'scroll_strength', 'smoothness', 'drift', 'easing', 'transition_duration', 'depth' ) ) );
+        $options = array_intersect_key( $s, array_flip( array( 'layout', 'columns', 'mobile_columns', 'autoplay', 'speed', 'loop', 'pause_hover', 'drag', 'scroll_response', 'scroll_strength', 'smoothness', 'drift', 'easing', 'transition_duration', 'depth', 'fit' ) ) );
         $uid = wp_unique_id( 'sm-gallery-' );
         $style = '--sm-gallery-columns:' . $s['columns'] . ';--sm-gallery-mobile:' . $s['mobile_columns'] . ';--sm-gallery-gap:' . $s['gap'] . 'px;--sm-gallery-radius:' . $s['radius'] . 'px;--sm-gallery-ratio:' . ( 'auto' === $s['ratio'] ? 'auto' : $s['ratio'] ) . ';--sm-gallery-fit:' . $s['fit'] . ';--sm-gallery-height:' . $s['height'] . 'svh;';
         $controls = '';

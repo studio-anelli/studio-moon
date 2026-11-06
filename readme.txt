@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.2
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,11 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.7.0 =
+* Give vertical columns distinct playback and scroll-response speeds.
+* Expand cover-fit centre cards to the gallery edges at their zenith, then recede.
+* Hide unrelated layout/source/playback controls in WPBakery and saved slider editors while preserving their values.
 
 = 0.6.2 =
 * Remove the visible Pause motion button; retain optional hover pause, offscreen/focus pauses and reduced-motion support.
