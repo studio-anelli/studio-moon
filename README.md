@@ -1,14 +1,14 @@
-# Studio Moon 0.1.0
+# Studio Moon 0.1.1
 
 First test release: atmospheric loading for existing images. No new page-builder element, custom dashboard, logo, palette or typography.
 
 ## Install and start on one page
 
-1. In WordPress, open **Plugins → Add Plugin → Upload Plugin** and upload `studio-moon-0.1.0.zip`. Activate it.
+1. In WordPress, open **Plugins → Add Plugin → Upload Plugin** and upload `studio-moon-0.1.1.zip`. Activate it.
 2. Open **Settings → Studio Moon**. Leave **Enable by default** unchecked for the first test.
 3. Click **Prepare existing images** and wait for completion. New image uploads are prepared automatically. This stores small colour palettes in attachment metadata; the source files are not changed.
 4. Edit a test page. In the native **Image loading** box, choose **Enable on this page**, then save.
-5. View the page with an uncached image request. The static, grained colour field covers a pending image; it leaves with a **0.2-second fade** or **Snap** once the image is decoded. Already loaded images appear immediately. No forced animation or waiting time is added.
+5. View the page with an uncached image request. The static, grained colour field covers a pending image; it leaves with a **0.2-second fade** or **Snap** once the image is decoded. In loading mode, already loaded images appear immediately. For a visible reveal on scroll, choose **When the image enters the viewport**. No artificial hold time is added.
 6. Once the test looks right, check **Enable by default** to apply it across the site. A page can still choose **Disable on this page**.
 
 If the site caches HTML, clear that cache after changing global/page settings, preparing palettes or excluding media. A palette already embedded in a cached page cannot update until that HTML cache is refreshed.
@@ -20,6 +20,7 @@ If the site caches HTML, clear that cache after changing global/page settings, p
 - Global default on/off.
 - Content images and background images enabled independently.
 - Reveal: 0.2-second fade (default) or Snap.
+- Reveal trigger: **While the image loads** (default) or **When the image enters the viewport**. Viewport mode reveals cached and preloaded images once as they become visible.
 - Grain, field softness and colour separation, 0–100%.
 - Composition seed. The same number keeps compositions consistent across visits.
 - Prepare existing Media Library images.
@@ -91,3 +92,7 @@ PHP extension hooks:
 - `_sm_atmosphere_exclude`: attachment meta (`1` excludes).
 
 License: GPL-2.0-or-later.
+
+## 0.1.1 changes
+
+Lazy-image preparation now starts before the browser’s usual native preload boundary, rather than waiting until 300px from the viewport. The optional viewport trigger waits for both image decoding and visibility before revealing. Existing settings keep loading-only mode until explicitly changed.
