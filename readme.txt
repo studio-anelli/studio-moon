@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.4
+Stable tag: 0.7.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,11 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.7.5 =
+* Limit Atmosphere content selections and exclusions to Atmosphere only.
+* Enabled Lenis applies site-wide; enabled parallax applies to marked elements independently.
+* Clarify module descriptions without changing saved atmosphere selections.
 
 = 0.7.4 =
 * Keep Lenis active for vertical trackpad gestures over horizontal galleries; only horizontal gestures stay native.

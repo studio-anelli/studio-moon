@@ -34,9 +34,8 @@ final class Frontend {
     }
     public static function assets() {
         $settings = Settings::get();
-        $selection = $settings; $selection['enabled'] = 1;
         $safe = ! is_admin() && ! is_feed() && ! is_embed() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) && ! ( function_exists( 'vc_is_inline' ) && vc_is_inline() ) && ! ( is_singular() && post_password_required() );
-        if ( $safe && self::matches_selection( $selection ) && ( $settings['scroll_enabled'] || $settings['parallax_enabled'] ) ) {
+        if ( $safe && ( $settings['scroll_enabled'] || $settings['parallax_enabled'] ) ) {
             $dependencies = array();
             if ( $settings['scroll_enabled'] ) {
                 wp_enqueue_style( 'sm-lenis', plugins_url( '../assets/vendor/lenis.css', __FILE__ ), array(), '1.3.27' );

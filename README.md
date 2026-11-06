@@ -103,7 +103,7 @@ Existing targeting and appearance choices are preserved. Reveals now always wait
 
 Both modules are optional and disabled on upgrade. In **Scroll → Settings**, enable Lenis (locally bundled v1.3.27, MIT). Defaults: smoothing 10/100 = 0.10, wheel response 85%. Touch, reduced motion, nested scroll areas and unavailable scripts retain native scrolling. An existing Lenis instance is respected.
 
-In **Parallax → Settings**, enable the module and set image travel (0–150px), background travel (0–150px), section content travel (0–80px), overscan (0–30%) and Direct / Soft / Cinematic easing. Defaults match DURF Motion: 35px / 45px / 20px, 8% overscan, Soft easing. Both modules follow the shared **Content** selection and exclusions independently of the atmosphere checkbox.
+In **Parallax → Settings**, enable the module and set image travel (0–150px), background travel (0–150px), section content travel (0–80px), overscan (0–30%) and Direct / Soft / Cinematic easing. Defaults match DURF Motion: 35px / 45px / 20px, 8% overscan, Soft easing. Both modules are independent of Atmosphere targeting: Lenis applies site-wide when enabled, and parallax applies to explicitly marked elements.
 
 Use WPBakery’s existing element **Extra → Studio Moon parallax** dropdown, or these Extra CSS classes:
 
@@ -116,7 +116,7 @@ Parallax is opt-in per element. Disable the theme’s own parallax on that eleme
 
 ## Administration (0.4.1)
 
-Native WordPress main tabs: **Atmosphere**, **Parallax**, **Scroll**. Atmosphere has **Content** (individual items, post types, archives and exclusions) and **Settings** (enable, reveal, appearance and media preparation). Parallax and Scroll each have their own **Settings** subtab. Shared coverage remains in Atmosphere → Content and is linked from each motion module. Saving any tab preserves all other fields and selections.
+Native WordPress main tabs: **Atmosphere**, **Parallax**, **Scroll**. Atmosphere has **Content** (individual items, post types, archives and exclusions) and **Settings** (enable, reveal, appearance and media preparation). Parallax and Scroll each have their own **Settings** subtab. Atmosphere → Content controls Atmosphere only. Scroll and Parallax operate independently. Saving any tab preserves all other fields and selections.
 
 ### Atmosphere fields (0.4.2)
 
@@ -190,4 +190,8 @@ Regression checks cover zero per-card geometry/style reads during steady animati
 
 Lenis smoothWheel handles mouse wheels and trackpad wheel events. Horizontal galleries now use `data-lenis-prevent-horizontal`, so horizontal swipes stay in the gallery and vertical trackpad gestures keep Lenis page scrolling. Device-level coarse-pointer detection no longer disables Lenis wholesale: `syncTouch:false` preserves native touch while external mouse/trackpad wheel input is still smoothed. Reduced motion, scrollable nested content and another active Lenis instance remain respected.
 
-Lenis must be enabled under **Scroll → Settings**, and the page must be included by the shared **Atmosphere → Content** selection. Merely adding a slider does not enable page scrolling. Cached HTML generated with scrolling disabled must be cleared after saving the settings.
+Lenis must be enabled under **Scroll → Settings**. It applies site-wide, independently of **Atmosphere → Content**. Merely adding a slider does not enable page scrolling. Cached HTML generated with scrolling disabled must be cleared after saving the settings.
+
+## Independent module scope (0.7.5)
+
+**Atmosphere → Content** selections and exclusions apply only to atmosphere. **Scroll → Settings → Enable Lenis** enables page scrolling site-wide. **Parallax → Settings → Enable parallax** activates explicitly marked images, backgrounds and sections across the site. Sliders remain explicitly placed elements. No saved Atmosphere settings or choices are changed. Admin, feed, embed, REST, inline-builder and protected-page safeguards remain in place.
