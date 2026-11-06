@@ -73,3 +73,8 @@
  .sm-slider .sm-slide-media[data-sm-image-parallax] > img,
  .sm-slider .sm-slide-media[data-sm-image-parallax] > .sm-atmosphere-canvas { translate:none !important; scale:1 !important; }
 }
+
+/* Filmstrip wall sizing: natural widths follow each image's actual aspect ratio. */
+.sm-slider--filmstrip.sm-filmstrip-wall .sm-slide-media { height:var(--sm-gallery-height); aspect-ratio:auto; }
+.sm-slider--filmstrip.sm-filmstrip-natural .sm-slide { flex:0 0 calc(var(--sm-gallery-height) * var(--sm-image-ratio,1)); width:calc(var(--sm-gallery-height) * var(--sm-image-ratio,1)); }
+.sm-slider--filmstrip.sm-filmstrip-natural .sm-slide img { object-fit:contain; }

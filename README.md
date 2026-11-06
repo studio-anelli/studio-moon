@@ -217,3 +217,7 @@ The option is off by default and does not alter the homepage until enabled on it
 Impreza fixed-aspect Image elements retain their existing link/image frame rather than inserting an auto-height clipping wrapper. Single-image **Moonstudio → Parallax travel** overrides the global image travel (0–150px); leave blank to inherit. Horizontal motion follows vertical page scrolling, so its visible range depends on viewport travel.
 
 All slider layouts now have **Playback → Image parallax → Off / Horizontal / Vertical**, plus **Image parallax amount** (0–60px maximum offset, default 16px). This is driven by each slide’s position in the slider and works independently of the global Parallax switch. The image pixels and atmospheric loading overlay share the transform; the frame, corners, captions and links remain fixed. Amount is hidden when Off. Old `drift="1"` settings retain horizontal motion at their prior 6px amplitude.
+
+### Filmstrip wall height (0.9.2)
+
+In **Layout → Filmstrip sizing**, choose **Wall height** to set the image area's height with normal Cover/Contain fit, or **Fit images to wall height — no crop** to give all images the same height and natural, variable widths. **Wall height** uses 30–100vh; captions sit below the images. The no-crop mode hides ratio/column/parallax controls and skips image parallax zoom so the complete photograph remains visible. Settings are preserved when changing modes. Existing filmstrips keep **By columns** sizing until changed.

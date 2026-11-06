@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.1
+Stable tag: 0.9.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,11 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.9.2 =
+* Add Filmstrip wall-height sizing and Fit images to wall height — no crop.
+* Preserve original image proportions with variable slide widths in no-crop mode.
+* Hide unused ratio/column/parallax controls and disable image zoom in no-crop mode.
 
 = 0.9.1 =
 * Preserve Impreza fixed-ratio image frames for single-image parallax and add per-image travel.
