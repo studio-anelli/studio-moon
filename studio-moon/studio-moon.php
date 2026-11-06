@@ -1,0 +1,20 @@
+<?php
+/**
+ * Plugin Name: Studio Moon
+ * Description: Image-derived colour atmospheres while content and background images load.
+ * Version: 0.1.0
+ * Requires at least: 6.4
+ * Requires PHP: 7.4
+ * Author: Anelli Studio
+ * License: GPL-2.0-or-later
+ * Text Domain: studio-moon
+ */
+namespace StudioMoon;
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+define( 'SM_ATMOSPHERE_VERSION', '0.1.0' );
+require_once __DIR__ . '/includes/class-palette.php';
+require_once __DIR__ . '/includes/class-settings.php';
+require_once __DIR__ . '/includes/class-frontend.php';
+Palette::boot();
+Settings::boot();
+Frontend::boot();

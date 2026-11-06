@@ -1,0 +1,4 @@
+/* Front-end image overlays only. No administration styles or branding. */
+.sm-atmosphere-canvas{position:absolute!important;display:block!important;pointer-events:none!important;user-select:none!important;margin:0!important;padding:0!important;border:0!important;max-width:none!important;max-height:none!important;box-shadow:none!important;z-index:1;opacity:1;transition:opacity .2s linear;}
+.sm-atmosphere-canvas[data-sm-reveal="snap"]{transition:none!important}
+@media(prefers-reduced-motion:reduce){.sm-atmosphere-canvas{transition:none!important}}

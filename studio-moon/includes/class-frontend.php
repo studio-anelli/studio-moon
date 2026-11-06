@@ -1,0 +1,64 @@
+<?php
+namespace StudioMoon;
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+final class Frontend {
+    public static function boot() {
+        add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
+        add_filter( 'wp_get_attachment_image', array( __CLASS__, 'attachment' ), 20, 2 );
+        add_filter( 'wp_content_img_tag', array( __CLASS__, 'content_image' ), 20, 3 );
+        add_filter( 'the_content', array( __CLASS__, 'content' ), 25 );
+    }
+    public static function enabled() {
+        if ( is_admin() || is_feed() || is_embed() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) { return false; }
+        if ( function_exists( 'vc_is_inline' ) && vc_is_inline() ) { return false; }
+        if ( is_singular() && post_password_required() ) { return false; }
+        $settings = Settings::get(); $enabled = ! empty( $settings['enabled'] );
+        if ( is_singular() ) { $mode = get_post_meta( get_queried_object_id(), Settings::META, true ); if ( 'enabled' === $mode ) { $enabled = true; } elseif ( 'disabled' === $mode ) { $enabled = false; } }
+        return (bool) apply_filters( 'sm_atmosphere_enabled', $enabled );
+    }
+    public static function assets() {
+        if ( ! self::enabled() ) { return; }
+        $settings = Settings::get();
+        if ( empty( $settings['images'] ) && empty( $settings['backgrounds'] ) ) { return; }
+        wp_enqueue_style( 'sm-atmosphere', plugins_url( '../assets/atmosphere.css', __FILE__ ), array(), SM_ATMOSPHERE_VERSION );
+        // Head script observes newly parsed images; no output buffering or source replacement.
+        wp_enqueue_script( 'sm-atmosphere', plugins_url( '../assets/atmosphere.js', __FILE__ ), array(), SM_ATMOSPHERE_VERSION, false );
+        $config = array( 'images' => (bool) $settings['images'], 'backgrounds' => (bool) $settings['backgrounds'], 'reveal' => $settings['reveal'], 'grain' => $settings['grain'] / 100, 'diffusion' => $settings['softness'] / 100, 'strength' => $settings['separation'] / 100, 'seed' => (int) $settings['seed'], 'endpoint' => rest_url( 'studio-moon/v1/palettes' ) );
+        wp_add_inline_script( 'sm-atmosphere', 'window.SMAtmosphere=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
+    }
+    public static function attachment( $html, $id ) { return self::annotate( $html, $id ); }
+    public static function content_image( $html, $context, $id ) { return self::annotate( $html, $id ); }
+    public static function annotate( $html, $id = 0 ) {
+        if ( ! self::enabled() || empty( Settings::get()['images'] ) ) { return $html; }
+        $processor = new \WP_HTML_Tag_Processor( $html );
+        if ( ! $processor->next_tag( 'IMG' ) || $processor->get_attribute( 'data-sm-palette' ) || $processor->has_class( 'sm-no-atmosphere' ) || $processor->has_class( 'custom-logo' ) ) { return $html; }
+        if ( ! $id ) { $class = (string) $processor->get_attribute( 'class' ); if ( preg_match( '/\bwp-image-(\d+)\b/', $class, $matches ) ) { $id = (int) $matches[1]; } }
+        if ( ! $id ) { $id = Palette::resolve( (string) $processor->get_attribute( 'src' ) ); }
+        if ( $id === (int) get_theme_mod( 'custom_logo' ) || get_post_meta( $id, '_sm_atmosphere_exclude', true ) ) { $processor->add_class( 'sm-no-atmosphere' ); return $processor->get_updated_html(); }
+        $data = Palette::get( $id );
+        if ( $data ) { $processor->set_attribute( 'data-sm-palette', wp_json_encode( $data['colors'] ) ); $processor->set_attribute( 'data-sm-image', (string) $id ); }
+        return $processor->get_updated_html();
+    }
+    public static function content( $html ) {
+        if ( ! self::enabled() ) { return $html; }
+        $settings = Settings::get(); $processor = new \WP_HTML_Tag_Processor( $html );
+        while ( $processor->next_tag() ) {
+            if ( $processor->has_class( 'sm-no-atmosphere' ) ) { continue; }
+            if ( 'IMG' === $processor->get_tag() && ! empty( $settings['images'] ) && ! $processor->get_attribute( 'data-sm-palette' ) ) {
+                $id = 0; if ( preg_match( '/\bwp-image-(\d+)\b/', (string) $processor->get_attribute( 'class' ), $matches ) ) { $id = (int) $matches[1]; }
+                if ( ! $id ) { $id = Palette::resolve( (string) $processor->get_attribute( 'src' ) ); }
+                if ( get_post_meta( $id, '_sm_atmosphere_exclude', true ) || $id === (int) get_theme_mod( 'custom_logo' ) ) { $processor->add_class( 'sm-no-atmosphere' ); continue; }
+                $data = Palette::get( $id ); if ( $data ) { $processor->set_attribute( 'data-sm-palette', wp_json_encode( $data['colors'] ) ); $processor->set_attribute( 'data-sm-image', (string) $id ); }
+            }
+            if ( ! empty( $settings['backgrounds'] ) ) {
+                $style = (string) $processor->get_attribute( 'style' );
+                if ( preg_match( '/background[^;]*url\(\s*[\'\"]?([^\'\"\)]+)[\'\"]?\s*\)/i', $style, $matches ) ) {
+                    $id = Palette::resolve( $matches[1] );
+                    if ( get_post_meta( $id, '_sm_atmosphere_exclude', true ) ) { $processor->add_class( 'sm-no-atmosphere' ); continue; }
+                    $data = Palette::get( $id ); if ( $data ) { $processor->set_attribute( 'data-sm-bg-palette', wp_json_encode( $data['colors'] ) ); $processor->set_attribute( 'data-sm-bg-url', $matches[1] ); }
+                }
+            }
+        }
+        return $processor->get_updated_html();
+    }
+}
