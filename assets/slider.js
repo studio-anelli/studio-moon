@@ -12,7 +12,7 @@ function initialize(root){
  let cfg;try{cfg=JSON.parse(root.dataset.smSlider);}catch{return;}cfg.image_parallax=cfg.image_parallax||(cfg.drift?'horizontal':'off');cfg.image_parallax_amount=clamp(Number(cfg.image_parallax_amount??(cfg.drift?6:16)),0,60);cfg.easing=cfg.easing||'editorial';cfg.transition_duration=clamp(Number(cfg.transition_duration)||900,300,1800);cfg.depth=clamp(Number(cfg.depth??45),0,100);cfg.fit=cfg.fit||getComputedStyle(root).getPropertyValue('--sm-gallery-fit').trim()||'cover';root.classList.toggle('sm-slider--cover',cfg.fit==='cover');root.classList.toggle('sm-slider--contain-parallax',cfg.fit==='contain'&&cfg.image_parallax!=='off');
  const wall=root.querySelector('.sm-gallery-wall'),initial=root.querySelector('.sm-gallery-list');if(!initial)return;
  const originals=[...initial.children];if(!originals.length)return;
- let channels=[],raf=0,last=0,visible=false,paused=false,hover=false,focused=false,drag=null,suppress=false,impulse=0,lastScroll=scrollY,lastScrollTime=performance.now(),lightbox=null,returnFocus=null;
+ let channels=[],raf=0,last=0,visible=false,paused=false,hover=false,focused=false,drag=null,suppress=false,impulse=0,lastScroll=scrollY,lastScrollTime=performance.now(),lightbox=null,returnFocus=null,pageParallax=0,pageParallaxTarget=0;
  const vertical=cfg.layout==='columns',controls=root.querySelector('.sm-gallery-controls'),status=root.querySelector('[data-sm-gallery-status]');
  const isReduced=()=>reduced.matches;
  const autoplay=()=>!!cfg.autoplay&&!isReduced(),scrollDriven=()=>cfg.scroll_response!=='off'&&!isReduced();
@@ -46,7 +46,7 @@ function initialize(root){
     setStyle(item,'z-index',String(100-Math.round(clamp(distance,0,1)*100)));
    }
    if(cfg.image_parallax!=='off'&&g.media){
-    const x=cfg.image_parallax==='horizontal',amount=cfg.image_parallax_amount,value=clamp(delta,-1,1)*amount;
+    const x=cfg.image_parallax==='horizontal',amount=cfg.image_parallax_amount,value=clamp(delta*.35+pageParallax,-1,1)*amount;
     g.media.dataset.smImageParallax=cfg.image_parallax;
     setStyle(g.media,'--sm-image-x',x?value.toFixed(2)+'px':'0px');setStyle(g.media,'--sm-image-y',x?'0px':value.toFixed(2)+'px');
     setStyle(g.media,'--sm-image-scale',String(amount>0&&cfg.fit!=='contain'?1+2*(amount+1)/Math.max(1,x?g.width:g.height):1));
@@ -114,6 +114,10 @@ function initialize(root){
   raf=0;if(!root.isConnected){destroy();return;}
   const dt=last?Math.min(.05,(now-last)/1000):1/60;last=now;let settling=false;
   const moving=allowed()&&!isReduced();
+  if(!isReduced()&&cfg.image_parallax!=='off'){
+   pageParallax+=(pageParallaxTarget-pageParallax)*(1-Math.exp(-dt*12));
+   if(Math.abs(pageParallaxTarget-pageParallax)>.001)settling=true;else pageParallax=pageParallaxTarget;
+  }
   impulse*=Math.exp(-dt*5);
   for(const c of channels){
    if(moving&&!c.tween){if(autoplay())c.target+=cfg.speed*dt*c.direction*c.speedFactor;if(scrollDriven())c.target+=impulse*dt*c.direction*c.speedFactor;}
@@ -169,14 +173,21 @@ function initialize(root){
  root.querySelector('[data-sm-pause]')?.addEventListener('click',event=>{paused=!paused;event.currentTarget.setAttribute('aria-pressed',String(paused));event.currentTarget.textContent=paused?'Resume motion':'Pause motion';ensure();});
  root.addEventListener('mouseenter',()=>{if(cfg.pause_hover)hover=true;});root.addEventListener('mouseleave',()=>{hover=false;ensure();});
  root.addEventListener('focusin',()=>{focused=true;});root.addEventListener('focusout',event=>{focused=!!event.relatedTarget&&root.contains(event.relatedTarget);ensure();});
- const pageScroll=()=>{const next=scrollY,now=performance.now(),dy=next-lastScroll,dt=Math.max(8,now-lastScrollTime);lastScroll=next;lastScrollTime=now;
+ function updatePageParallax(){
+  if(cfg.image_parallax==='off'||isReduced()||!visible)return;
+  const rect=root.getBoundingClientRect(),height=innerHeight||document.documentElement.clientHeight||1;
+  pageParallaxTarget=clamp((height/2-(rect.top+rect.height/2))/Math.max(1,(height+rect.height)/2),-1,1);
+  ensure();
+ }
+ const pageScroll=()=>{updatePageParallax();const next=scrollY,now=performance.now(),dy=next-lastScroll,dt=Math.max(8,now-lastScrollTime);lastScroll=next;lastScrollTime=now;
   if(!scrollDriven()||!allowed())return;const velocity=dy/dt*1000,acceleration=cfg.scroll_response==='dynamic'?1+Math.min(2,Math.abs(velocity)/1500):1;impulse=clamp(impulse+velocity*cfg.scroll_strength/100*.35*acceleration,-1000,1000);ensure();};
  addEventListener('scroll',pageScroll,{passive:true});
  let resizeTimer;const resize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{
   for(const c of channels){const signature=[c.view.clientWidth,c.view.clientHeight,...c.items.flatMap(item=>[item.offsetWidth,item.offsetHeight])].join(':');if(signature===c.layoutSignature)continue;c.layoutSignature=signature;c.previousPeriod=c.period;c.previousBase=c.base;c.relative=c.current-c.base;c.remaining=c.target-c.current;measure(c);}ensure();
+   updatePageParallax();
  },100);};
  const ro=new ResizeObserver(resize);ro.observe(wall);
- const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;last=0;if(visible)ensure();else{cancelAnimationFrame(raf);raf=0;}});io.observe(root);
+ const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;last=0;if(visible){updatePageParallax();ensure();}else{cancelAnimationFrame(raf);raf=0;}});io.observe(root);
  // Loop copies fire load even from cache. Rebuilding for those loads creates an endless reset.
  root.addEventListener('load',event=>{if(!event.target.closest?.('[data-sm-clone]'))resize();},true);
  const visibility=()=>{last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0;}else ensure();};document.addEventListener('visibilitychange',visibility);

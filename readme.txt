@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.10.2
+Stable tag: 0.10.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,10 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.10.3 =
+* Drive slider image parallax from vertical page scrolling, independently of autoplay, hover and gallery scroll response.
+* Ease page-driven image motion while keeping slider frames and navigation independent.
 
 = 0.10.2 =
 * Remove the white inset from contain-fit parallax: move the complete image frame at full size.
