@@ -19,17 +19,17 @@ final class Sliders {
         register_post_type( self::TYPE, array( 'labels' => array( 'name' => 'Sliders', 'singular_name' => 'Slider', 'add_new_item' => 'Add new slider', 'edit_item' => 'Edit slider' ), 'public' => false, 'show_ui' => true, 'show_in_menu' => 'studio-moon', 'supports' => array( 'title' ), 'capability_type' => 'post', 'map_meta_cap' => true, 'show_in_rest' => false, 'exclude_from_search' => true ) );
     }
     public static function defaults() {
-        return array( 'ids' => array(), 'source' => 'images', 'post_type' => 'us_portfolio', 'limit' => 12, 'layout' => 'filmstrip', 'columns' => 3, 'mobile_columns' => 1, 'ratio' => '4/3', 'fit' => 'cover', 'gap' => 20, 'radius' => 0, 'height' => 75, 'autoplay' => 0, 'speed' => 25, 'loop' => 1, 'pause_hover' => 1, 'drag' => 1, 'captions' => 0, 'navigation' => 1, 'drift' => 0, 'scroll_response' => 'off', 'scroll_strength' => 40, 'smoothness' => 72, 'click' => 'none' );
+        return array( 'ids' => array(), 'source' => 'images', 'post_type' => 'us_portfolio', 'limit' => 12, 'layout' => 'filmstrip', 'columns' => 3, 'mobile_columns' => 1, 'ratio' => '4/3', 'fit' => 'cover', 'gap' => 20, 'radius' => 0, 'height' => 75, 'autoplay' => 0, 'speed' => 25, 'loop' => 1, 'pause_hover' => 1, 'drag' => 1, 'captions' => 0, 'navigation' => 1, 'drift' => 0, 'scroll_response' => 'off', 'scroll_strength' => 40, 'smoothness' => 72, 'easing' => 'editorial', 'transition_duration' => 900, 'depth' => 45, 'click' => 'none' );
     }
     public static function settings( $id ) { return wp_parse_args( (array) get_post_meta( $id, self::META, true ), self::defaults() ); }
     public static function sanitize( $input ) {
         $d = self::defaults(); $input = is_array( $input ) ? $input : array();
         $ids = is_array( $input['ids'] ?? null ) ? $input['ids'] : explode( ',', is_scalar( $input['ids'] ?? null ) ? (string) $input['ids'] : '' );
         $d['ids'] = array_slice( array_values( array_unique( array_filter( array_map( 'absint', $ids ), 'wp_attachment_is_image' ) ) ), 0, 80 );
-        foreach ( array( 'source' => array( 'images', 'posts' ), 'layout' => array( 'filmstrip', 'cards', 'columns' ), 'ratio' => array( '16/9', '4/3', '3/2', '1/1', '3/4', 'auto' ), 'fit' => array( 'cover', 'contain' ), 'scroll_response' => array( 'off', 'gentle', 'dynamic' ), 'click' => array( 'none', 'lightbox', 'project' ) ) as $key => $allowed ) { if ( isset( $input[$key] ) && in_array( $input[$key], $allowed, true ) ) { $d[$key] = $input[$key]; } }
+        foreach ( array( 'source' => array( 'images', 'posts' ), 'layout' => array( 'filmstrip', 'cards', 'columns' ), 'ratio' => array( '16/9', '4/3', '3/2', '1/1', '3/4', 'auto' ), 'fit' => array( 'cover', 'contain' ), 'scroll_response' => array( 'off', 'gentle', 'dynamic' ), 'easing' => array( 'soft', 'editorial', 'cinematic' ), 'click' => array( 'none', 'lightbox', 'project' ) ) as $key => $allowed ) { if ( isset( $input[$key] ) && in_array( $input[$key], $allowed, true ) ) { $d[$key] = $input[$key]; } }
         $type = isset( $input['post_type'] ) && is_string( $input['post_type'] ) ? sanitize_key( $input['post_type'] ) : $d['post_type'];
         $types = Settings::post_types(); if ( isset( $types[$type] ) ) { $d['post_type'] = $type; }
-        foreach ( array( 'limit' => array( 1, 80 ), 'columns' => array( 1, 6 ), 'mobile_columns' => array( 1, 3 ), 'gap' => array( 0, 80 ), 'radius' => array( 0, 100 ), 'height' => array( 30, 100 ), 'speed' => array( 3, 160 ), 'scroll_strength' => array( 0, 150 ), 'smoothness' => array( 0, 95 ) ) as $key => $range ) { if ( isset( $input[$key] ) && is_numeric( $input[$key] ) ) { $d[$key] = max( $range[0], min( $range[1], (int) $input[$key] ) ); } }
+        foreach ( array( 'limit' => array( 1, 80 ), 'columns' => array( 1, 6 ), 'mobile_columns' => array( 1, 3 ), 'gap' => array( 0, 80 ), 'radius' => array( 0, 100 ), 'height' => array( 30, 100 ), 'speed' => array( 3, 160 ), 'scroll_strength' => array( 0, 150 ), 'smoothness' => array( 0, 95 ), 'transition_duration' => array( 300, 1800 ), 'depth' => array( 0, 100 ) ) as $key => $range ) { if ( isset( $input[$key] ) && is_numeric( $input[$key] ) ) { $d[$key] = max( $range[0], min( $range[1], (int) $input[$key] ) ); } }
         foreach ( array( 'autoplay', 'loop', 'pause_hover', 'drag', 'captions', 'navigation', 'drift' ) as $key ) { $d[$key] = empty( $input[$key] ) ? 0 : 1; }
         return $d;
     }
@@ -82,6 +82,9 @@ final class Sliders {
         self::field( 'loop', 'Seamless looping', $s ); self::field( 'pause_hover', 'Pause on hover', $s ); self::field( 'drag', 'Mouse drag / touch swipe', $s );
         self::field( 'scroll_response', 'Page scroll response', $s, array( 'off' => 'Off', 'gentle' => 'Gentle', 'dynamic' => 'Dynamic acceleration' ) );
         self::field( 'scroll_strength', 'Scroll influence', $s, null, array( 0, 150, '%' ) ); self::field( 'smoothness', 'Inertia', $s, null, array( 0, 95, '/ 100' ) );
+        self::field( 'easing', 'Navigation easing', $s, array( 'soft' => 'Soft — balanced arrival', 'editorial' => 'Editorial — responsive glide, long settle', 'cinematic' => 'Cinematic — slow pickup and arrival' ) );
+        self::field( 'transition_duration', 'Navigation duration', $s, null, array( 300, 1800, 'ms; arrows and release settling' ) );
+        self::field( 'depth', 'Card depth', $s, null, array( 0, 100, '%; Cards layout only' ) );
         self::field( 'drift', 'Subtle image drift', $s ); self::field( 'navigation', 'Previous / next buttons', $s );
         self::field( 'click', 'Image click', $s, array( 'none' => 'No action', 'lightbox' => 'Open full image', 'project' => 'Open project (portfolio source)' ) );
         echo '</tbody></table><p>A pause control is always shown for automatic or scroll-responsive playback. Playback pauses offscreen, while the tab is hidden and when keyboard focus enters the gallery. Reduced motion uses a manually navigable gallery. Vertical column touch gestures keep normal page scrolling; use navigation buttons to browse the wall.</p>';
@@ -113,6 +116,7 @@ final class Sliders {
             'layout' => array( 'Layout', 'Layout', array( 'Filmstrip — multiple images across' => 'filmstrip', 'Cards — centre image and visible neighbours' => 'cards', 'Columns — alternating vertical streams' => 'columns' ) ),
             'ratio' => array( 'Image ratio', 'Layout', array( '4:3' => '4/3', '16:9' => '16/9', '3:2' => '3/2', 'Square' => '1/1', 'Portrait 3:4' => '3/4', 'Original proportions' => 'auto' ) ),
             'fit' => array( 'Image fit', 'Layout', array( 'Cover' => 'cover', 'Contain' => 'contain' ) ),
+            'easing' => array( 'Navigation easing', 'Playback', array( 'Soft — balanced arrival' => 'soft', 'Editorial — responsive glide, long settle' => 'editorial', 'Cinematic — slow pickup and arrival' => 'cinematic' ) ),
             'scroll_response' => array( 'Page scroll response', 'Playback', array( 'Off' => 'off', 'Gentle' => 'gentle', 'Dynamic acceleration' => 'dynamic' ) ),
             'click' => array( 'Image click', 'Playback', array( 'No action' => 'none', 'Open full image' => 'lightbox', 'Open project (portfolio source)' => 'project' ) ),
         );
@@ -123,6 +127,8 @@ final class Sliders {
             'gap' => array( 'Gap', 'Layout', '0–80 px.' ), 'radius' => array( 'Corner radius', 'Layout', '0–100 px.' ),
             'height' => array( 'Column wall height', 'Layout', '30–100 vh; Columns layout only.' ),
             'speed' => array( 'Playback speed', 'Playback', '3–160 px per second.' ),
+            'transition_duration' => array( 'Navigation duration', 'Playback', '300–1800 ms; arrows and release settling. Default 900 ms.' ),
+            'depth' => array( 'Card depth', 'Layout', '0–100%; centre-card emphasis and subtle movement. Default 45.' ),
             'smoothness' => array( 'Inertia', 'Playback', '0–95; higher values settle more slowly.' ),
             'scroll_strength' => array( 'Scroll influence', 'Playback', '0–150%; applies to Gentle or Dynamic page scroll response.' ),
         );
@@ -159,7 +165,7 @@ final class Sliders {
         }
         if ( ! $slides ) { return ''; }
         wp_enqueue_script( 'sm-slider' );
-        $options = array_intersect_key( $s, array_flip( array( 'layout', 'columns', 'mobile_columns', 'autoplay', 'speed', 'loop', 'pause_hover', 'drag', 'scroll_response', 'scroll_strength', 'smoothness', 'drift' ) ) );
+        $options = array_intersect_key( $s, array_flip( array( 'layout', 'columns', 'mobile_columns', 'autoplay', 'speed', 'loop', 'pause_hover', 'drag', 'scroll_response', 'scroll_strength', 'smoothness', 'drift', 'easing', 'transition_duration', 'depth' ) ) );
         $uid = wp_unique_id( 'sm-gallery-' );
         $style = '--sm-gallery-columns:' . $s['columns'] . ';--sm-gallery-mobile:' . $s['mobile_columns'] . ';--sm-gallery-gap:' . $s['gap'] . 'px;--sm-gallery-radius:' . $s['radius'] . 'px;--sm-gallery-ratio:' . ( 'auto' === $s['ratio'] ? 'auto' : $s['ratio'] ) . ';--sm-gallery-fit:' . $s['fit'] . ';--sm-gallery-height:' . $s['height'] . 'svh;';
         $controls = '';

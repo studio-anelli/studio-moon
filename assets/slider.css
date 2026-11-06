@@ -52,3 +52,9 @@
 @media(prefers-reduced-motion:reduce) {
  .sm-slider.sm-gallery-no-drag:not(.sm-slider--columns) .sm-gallery-viewport { overflow-x:auto; touch-action:auto; }
 }
+
+/* Keep the animation in charge of scrolling; theme smooth-scroll/snap rules compete with it. */
+.sm-slider .sm-gallery-viewport { scroll-behavior:auto !important; scroll-snap-type:none !important; overflow-anchor:none; }
+.sm-slider .sm-gallery-list { overflow-anchor:none; }
+.sm-slider .sm-gallery-controls { position:relative; z-index:2; }
+.sm-slider .sm-gallery-controls button { pointer-events:auto; touch-action:manipulation; }

@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,12 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.6.1 =
+* Stop cached loop-copy loads from repeatedly rebuilding the gallery and cancelling movement.
+* Separate manual slide navigation from continuous inertia; target measured slide positions.
+* Add Soft, Editorial and Cinematic navigation easing, duration and card depth controls.
+* Prevent theme smooth-scroll and scroll-anchor interference; recover from interrupted drags.
 
 = 0.6.0 =
 * Self-contained WPBakery slider element with native image picker, ordering, Content / Layout / Playback tabs and portfolio sources.
