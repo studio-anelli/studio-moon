@@ -63,3 +63,6 @@
 .sm-slider--cards.sm-slider--cover .sm-gallery-viewport { padding-block:0; overflow-y:hidden; }
 
 .sm-slider--columns { width:var(--sm-gallery-wall-width,100%); max-width:100%; margin-inline:auto; }
+
+.sm-slider .sm-gallery-wall { border-radius:var(--sm-gallery-canvas-radius,0px); overflow:clip; }
+.sm-slider--cards .sm-slide-media { border-radius:var(--sm-card-radius,var(--sm-gallery-radius)); }

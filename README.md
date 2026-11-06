@@ -169,3 +169,9 @@ Validation: server and DOM checks cover native field dependencies, preserved hid
 ### Column wall width (0.7.1)
 
 In the Columns layout, **Layout → Column wall width** sets the centred wall to 10–100% of its containing WPBakery column. Default 100% preserves existing walls. Available in the direct element and saved editor; hidden for Filmstrip and Cards. Inline shortcode attribute: `wall_width="80"`. To span the page, use a full-width WPBakery row and keep this at 100%.
+
+### Card handover and canvas radius (0.7.2)
+
+Manual card navigation now follows three overlapping phases: pull back into a rounded card, move laterally, then expand during the final arrival. Cover retains a brief full-width zenith around the centre; cards stay opaque during handover. Continuous playback uses the position-based arrival envelope.
+
+**Layout → Canvas border radius** (0–200px, default 0) clips the complete gallery image area in all layouts. It is separate from **Image corner radius** (individual images); navigation stays outside the rounded canvas. Shortcode attribute: `canvas_radius="32"`.

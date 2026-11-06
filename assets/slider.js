@@ -4,6 +4,8 @@
 const instances=new WeakMap(),reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:767px)');
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Manual navigation has a defined arrival; continuous playback keeps its own inertia.
+function smoothRange(value,start,end){const t=clamp((value-start)/(end-start),0,1);return t*t*(3-2*t);}
+function cardTravel(t,mode){return ease(clamp((t-.12)/.76,0,1),mode);}
 function ease(t,mode){if(mode==='cinematic')return t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2;if(mode==='soft')return t*t*t*(t*(t*6-15)+10);return 1-Math.pow(1-t,4);}
 function initialize(root){
  if(instances.has(root))return;
@@ -25,14 +27,19 @@ function initialize(root){
  function normalize(c){if(!c.period||!looping(c))return;const relative=c.target-c.base;const cycles=Math.floor(relative/c.period);if(cycles){const delta=cycles*c.period;c.target-=delta;c.current-=delta;if(drag?.channel===c)drag.startPosition-=delta;}}
  function decorate(c){
   if(isReduced())return;
+  const radius=parseFloat(getComputedStyle(root).getPropertyValue('--sm-gallery-radius'))||0;
   if(cfg.layout==='cards'||cfg.drift)for(const item of c.list.children){
    const r=item.getBoundingClientRect(),v=c.view.getBoundingClientRect();const delta=clamp((vertical?(r.top+r.height/2-v.top-v.height/2):(r.left+r.width/2-v.left-v.width/2))/Math.max(1,size(c)),-1.5,1.5);
    if(cfg.layout==='cards'){
-    const d=clamp(Math.abs(delta)*1.5,0,1),falloff=d*d*(3-2*d),depth=cfg.depth/100;
-    // Cover reaches the full gallery width at the centre, then recedes into a card.
+    const distance=Math.abs(delta)*size(c)/Math.max(1,extent(item)),depth=cfg.depth/100;
+    const arrival=1-smoothRange(distance,.045,.68),rest=1-depth*.24;
     const peak=cfg.fit==='cover'?Math.max(1,v.width/Math.max(1,r.width)):1;
-    const scale=peak+(1-depth*.24-peak)*falloff;
-    item.style.setProperty('--sm-card-scale',String(scale));item.style.setProperty('--sm-card-opacity',String(1-falloff*depth*.12));item.style.zIndex=String(100-Math.round(d*100));
+    // Pull back, travel as a card, then expand only at the final arrival.
+    const progress=c.tween?.progress;
+    const handover=progress===undefined?1:1-smoothRange(progress,0,.20)*(1-smoothRange(progress,.76,1));
+    const focus=arrival*handover,scale=rest+(peak-rest)*focus;
+    item.style.setProperty('--sm-card-scale',String(scale));item.style.setProperty('--sm-card-opacity','1');
+    item.style.setProperty('--sm-card-radius',(radius+(Math.max(radius,18)-radius)*(1-focus))+'px');item.style.zIndex=String(100-Math.round(clamp(distance,0,1)*100));
    }
    if(cfg.drift){const media=item.querySelector('.sm-slide-media');if(media){media.dataset.smDrift='';media.style.setProperty('--sm-slide-drift',(delta*6).toFixed(2)+'px');}}
   }
@@ -54,7 +61,7 @@ function initialize(root){
  function build(){
   cancelAnimationFrame(raf);raf=0;drag=null;channels=[];
   // Moving original nodes preserves attachment markup and project links.
-  originals.forEach(el=>{el.style.removeProperty('z-index');el.style.removeProperty('--sm-card-scale');el.style.removeProperty('--sm-card-opacity');el.querySelectorAll('[data-sm-drift]').forEach(media=>{media.removeAttribute('data-sm-drift');media.style.removeProperty('--sm-slide-drift');});});
+  originals.forEach(el=>{el.style.removeProperty('z-index');el.style.removeProperty('--sm-card-scale');el.style.removeProperty('--sm-card-opacity');el.style.removeProperty('--sm-card-radius');el.querySelectorAll('[data-sm-drift]').forEach(media=>{media.removeAttribute('data-sm-drift');media.style.removeProperty('--sm-slide-drift');});});
   const count=vertical?Math.min(originals.length,mobile.matches?cfg.mobile_columns:cfg.columns):1;
   const fragment=document.createDocumentFragment();if(vertical)wall.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';
   for(let i=0;i<count;i++){
@@ -97,7 +104,7 @@ function initialize(root){
     if(c.tween){
      const tween=c.tween;if(tween.start===null)tween.start=now;
      tween.progress=isReduced()?1:clamp((now-tween.start)/cfg.transition_duration,0,1);
-     c.current=tween.from+(tween.to-tween.from)*ease(tween.progress,cfg.easing);c.target=tween.to;
+     c.current=tween.from+(tween.to-tween.from)*(cfg.layout==='cards'?cardTravel(tween.progress,cfg.easing):ease(tween.progress,cfg.easing));c.target=tween.to;
      if(tween.progress>=1){c.current=c.target=tween.to;c.tween=null;}else settling=true;
     }else{
      const alpha=isReduced()?1:1-Math.pow(1-clamp((100-cfg.smoothness)/100,.04,.55),dt*60);
