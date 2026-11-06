@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,10 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.4.2 =
+* Replace radial atmosphere blobs with broad, softly blended colour meshes.
+* Keep seeded image-derived compositions and fine grain, without central star shapes.
 
 = 0.4.1 =
 * Organize native admin by module: Atmosphere (Content / Settings), Parallax (Settings), Scroll (Settings).

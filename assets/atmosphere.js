@@ -24,11 +24,27 @@ function rand(n){const x=Math.sin(n*127.1+seed*311.7)*43758.5453;return x-Math.f
 function validColors(value){return Array.isArray(value)&&value.length>0&&value.length<=8&&value.every(c=>Array.isArray(c)&&c.length===3&&c.every(n=>Number.isFinite(n)&&n>=0&&n<=255));}
 function parsed(value){try{const colors=JSON.parse(value);return validColors(colors)?colors:null;}catch{return null;}}
 function renderAtmosphere(source,w,h){
-const fieldCanvas=document.createElement("canvas"),fieldCtx=fieldCanvas.getContext("2d"),atmosphereCanvas=document.createElement("canvas"),atmosphereCtx=atmosphereCanvas.getContext("2d",{willReadFrequently:true});const fw=320,fh=Math.max(1,Math.round(fw*h/w));fieldCanvas.width=fw;fieldCanvas.height=fh;const data=fieldCtx.createImageData(fw,fh),colors=source.colors;
-const points=colors.map((color,i)=>{const angle=i/colors.length*Math.PI*2+rand(30)*Math.PI*2;return {color,x:.5+Math.cos(angle)*(.29+rand(i*7)*.15),y:.5+Math.sin(angle)*(.29+rand(i*7+1)*.15),angle:rand(i*7+2)*Math.PI,sx:.20+rand(i*7+3)*.22,sy:.17+rand(i*7+4)*.16,weight:i===0?1.3:.8+rand(i*7+5)*.5};});
-for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){const u=x/(fw-1),v=y/(fh-1);let sum=0,r=0,g=0,b=0;const warpX=u+Math.sin(v*5.1+seed*.8)*.12+Math.cos(v*8.4+u*3)*.035,warpY=v+Math.sin(u*4.7+seed*.55)*.13;const sharp=.85+(1-config.diffusion)*1.2+config.strength*.8;
-for(const q of points){const dx=warpX-q.x,dy=warpY-q.y,ax=(dx*Math.cos(q.angle)+dy*Math.sin(q.angle))/q.sx,ay=(-dx*Math.sin(q.angle)+dy*Math.cos(q.angle))/q.sy;const weight=Math.exp(-(ax*ax+ay*ay)*sharp)*q.weight;sum+=weight;r+=q.color[0]*weight;g+=q.color[1]*weight;b+=q.color[2]*weight;}
-const idx=(y*fw+x)*4;data.data[idx]=r/sum;data.data[idx+1]=g/sum;data.data[idx+2]=b/sum;data.data[idx+3]=255;}
+const fieldCanvas=document.createElement("canvas"),fieldCtx=fieldCanvas.getContext("2d"),atmosphereCanvas=document.createElement("canvas"),atmosphereCtx=atmosphereCanvas.getContext("2d",{willReadFrequently:true});const fw=320,fh=Math.max(2,Math.min(640,Math.round(fw*h/w)));fieldCanvas.width=fw;fieldCanvas.height=fh;const data=fieldCtx.createImageData(fw,fh),colors=source.colors;
+// A softly interpolated colour mesh has no central hub or radial spokes.
+// Jitter the mesh balance and orientation, keeping broad, calm areas of colour.
+const random=n=>rand(n+(Number(source.key)||1)*19.37);
+const order=colors.map((color,i)=>({color,sort:random(60+i)})).sort((a,b)=>a.sort-b.sort).map(item=>item.color);
+const corners=Array.from({length:4},(_,i)=>order[i%order.length]);
+// Fold additional palette accents gently into the corners rather than adding blobs.
+for(let i=4;i<order.length;i++){const j=i%4;corners[j]=corners[j].map((value,c)=>value*.65+order[i][c]*.35);}
+const flipX=random(71)>.5,flipY=random(72)>.5,crossX=.35+random(73)*.3,crossY=.35+random(74)*.3;
+const softness=Math.max(0,Math.min(1,Number(config.diffusion)||0)),strength=Math.max(0,Math.min(1,Number(config.strength)||0));
+const spread=.65+softness*.65,contrast=1+strength*.6,phaseX=random(75)*Math.PI*2,phaseY=random(76)*Math.PI*2;
+function blendCoordinate(value,center){const t=Math.max(0,Math.min(1,.5+(value-center)/spread));const smooth=t*t*(3-2*t);const a=Math.pow(smooth,contrast),b=Math.pow(1-smooth,contrast);return a/(a+b);}
+for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){
+ let u=fw>1?x/(fw-1):.5,v=fh>1?y/(fh-1):.5;if(flipX)u=1-u;if(flipY)v=1-v;
+ // Slow bends give each composition a different balance, without pointed shapes.
+ const bx=blendCoordinate(u+Math.sin(v*Math.PI+phaseX)*.08,crossX);
+ const by=blendCoordinate(v+Math.sin(u*Math.PI+phaseY)*.08,crossY);
+ const weights=[(1-bx)*(1-by),bx*(1-by),(1-bx)*by,bx*by],idx=(y*fw+x)*4;
+ for(let c=0;c<3;c++)data.data[idx+c]=corners.reduce((sum,color,i)=>sum+color[c]*weights[i],0);
+ data.data[idx+3]=255;
+}
 fieldCtx.putImageData(data,0,0);atmosphereCanvas.width=w;atmosphereCanvas.height=h;atmosphereCtx.imageSmoothingEnabled=true;atmosphereCtx.imageSmoothingQuality='high';atmosphereCtx.drawImage(fieldCanvas,0,0,w,h);
 if(config.grain>0){const image=atmosphereCtx.getImageData(0,0,w,h),pixels=image.data;let random=(seed*2654435761+source.key*1013904223)>>>0;function noise(){random^=random<<13;random^=random>>>17;random^=random<<5;return (random>>>0)/4294967296;}
 for(let i=0;i<pixels.length;i+=4){const lum=(noise()+noise()-1)*config.grain*46,chrom=(noise()-.5)*config.grain*6;pixels[i]+=lum+chrom;pixels[i+1]+=lum;pixels[i+2]+=lum-chrom;}atmosphereCtx.putImageData(image,0,0);}return atmosphereCanvas;}

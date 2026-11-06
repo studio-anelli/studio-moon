@@ -117,3 +117,7 @@ Parallax is opt-in per element. Disable the theme’s own parallax on that eleme
 ## Administration (0.4.1)
 
 Native WordPress main tabs: **Atmosphere**, **Parallax**, **Scroll**. Atmosphere has **Content** (individual items, post types, archives and exclusions) and **Settings** (enable, reveal, appearance and media preparation). Parallax and Scroll each have their own **Settings** subtab. Shared coverage remains in Atmosphere → Content and is linked from each motion module. Saving any tab preserves all other fields and selections.
+
+### Atmosphere fields (0.4.2)
+
+Broad, smoothly interpolated colour meshes replace radial blobs, avoiding central star shapes. Palette colours, blend balance, gentle curvature and orientation vary deterministically with the composition seed and image key. Softness, colour separation and fine grain controls remain available.
