@@ -5,7 +5,7 @@ final class Settings {
     const OPTION = 'sm_atmosphere_settings';
     const META = '_sm_atmosphere_mode';
     public static function defaults() {
-        return array( 'enabled' => 0, 'images' => 1, 'backgrounds' => 1, 'reveal' => 'fade', 'trigger' => 'load', 'grain' => 35, 'softness' => 65, 'separation' => 70, 'seed' => 3, 'duration' => 0.2, 'scope' => 'all', 'post_types' => array(), 'archives' => array(), 'include_ids' => array(), 'exclude_ids' => array(), 'targeting_version' => 2 );
+        return array( 'enabled' => 0, 'images' => 1, 'backgrounds' => 1, 'reveal' => 'fade', 'trigger' => 'viewport', 'grain' => 35, 'softness' => 65, 'separation' => 70, 'seed' => 3, 'duration' => 0.2, 'hold' => 1, 'scope' => 'all', 'post_types' => array(), 'archives' => array(), 'include_ids' => array(), 'exclude_ids' => array(), 'targeting_version' => 3 );
     }
     public static function get() { return wp_parse_args( (array) get_option( self::OPTION, array() ), self::defaults() ); }
     public static function boot() {
@@ -23,7 +23,8 @@ final class Settings {
     public static function sanitize( $value ) {
         $value = is_array( $value ) ? $value : array(); $out = self::defaults();
         foreach ( array( 'enabled', 'images', 'backgrounds' ) as $key ) { $out[$key] = empty( $value[$key] ) ? 0 : 1; }
-        $out['trigger'] = isset( $value['trigger'] ) && 'viewport' === $value['trigger'] ? 'viewport' : 'load';
+        $out['trigger'] = 'viewport';
+        $out['hold'] = isset( $value['hold'] ) && in_array( (string) $value['hold'], array( '1', '2', '3' ), true ) ? (int) $value['hold'] : 1;
         $out['reveal'] = isset( $value['reveal'] ) && 'snap' === $value['reveal'] ? 'snap' : 'fade';
         foreach ( array( 'grain', 'softness', 'separation' ) as $key ) { $out[$key] = max( 0, min( 100, isset( $value[$key] ) ? (int) $value[$key] : $out[$key] ) ); }
         $out['duration'] = max( 0, min( 3, isset( $value['duration'] ) && is_numeric( $value['duration'] ) ? (float) $value['duration'] : 0.2 ) );
@@ -42,24 +43,35 @@ final class Settings {
     public static function post_types() { $types = get_post_types( array( 'public' => true ), 'objects' ); unset( $types['attachment'] ); return $types; }
     public static function migrate() {
         $raw = (array) get_option( self::OPTION, array() );
-        if ( isset( $raw['targeting_version'] ) && 2 <= (int) $raw['targeting_version'] ) { return; }
+        if ( isset( $raw['targeting_version'] ) && 3 <= (int) $raw['targeting_version'] ) { return; }
+        if ( isset( $raw['targeting_version'] ) && 2 <= (int) $raw['targeting_version'] ) {
+            $raw['trigger'] = 'viewport'; $raw['hold'] = isset( $raw['hold'] ) && in_array( (int) $raw['hold'], array( 1, 2, 3 ), true ) ? (int) $raw['hold'] : 1; $raw['targeting_version'] = 3;
+            update_option( self::OPTION, $raw ); return;
+        }
         $query = array( 'post_type' => array_keys( self::post_types() ), 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'suppress_filters' => true, 'meta_key' => self::META );
         $query['meta_value'] = 'enabled'; $included = get_posts( $query );
         $query['meta_value'] = 'disabled'; $excluded = get_posts( $query );
         $settings = wp_parse_args( $raw, self::defaults() );
         $settings['include_ids'] = array_map( 'intval', $included ); $settings['exclude_ids'] = array_map( 'intval', $excluded );
         if ( empty( $raw['enabled'] ) && $included ) { $settings['enabled'] = 1; $settings['scope'] = 'selected'; }
-        $settings['targeting_version'] = 2;
+        $settings['trigger'] = 'viewport'; $settings['targeting_version'] = 3;
         update_option( self::OPTION, $settings );
     }
     public static function register() {
         register_setting( 'sm_atmosphere', self::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( __CLASS__, 'sanitize' ), 'default' => self::defaults() ) );
-        add_settings_section( 'sm_targeting', 'Where it runs', '__return_false', 'studio-moon' );
-        $targeting = array( 'enabled' => 'Enable atmosphere', 'scope' => 'Apply to', 'post_types' => 'All items by post type', 'archives' => 'Archives by post type', 'include_ids' => 'Individual pages or items', 'exclude_ids' => 'Individual exclusions' );
-        foreach ( $targeting as $key => $label ) { add_settings_field( 'sm_' . $key, esc_html( $label ), array( __CLASS__, 'field' ), 'studio-moon', 'sm_targeting', array( 'key' => $key, 'label_for' => 'sm_' . $key ) ); }
-        add_settings_section( 'sm_loading', 'Images and reveal', '__return_false', 'studio-moon' );
-        $fields = array( 'images' => 'Content images', 'backgrounds' => 'Background images', 'trigger' => 'Reveal trigger', 'reveal' => 'Reveal', 'duration' => 'Fade duration', 'grain' => 'Grain', 'softness' => 'Field softness', 'separation' => 'Colour separation', 'seed' => 'Composition seed' );
-        foreach ( $fields as $key => $label ) { add_settings_field( 'sm_' . $key, esc_html( $label ), array( __CLASS__, 'field' ), 'studio-moon', 'sm_loading', array( 'key' => $key, 'label_for' => 'sm_' . $key ) ); }
+        $groups = array(
+            'sm_scope' => array( 'enabled' => 'Enable atmosphere', 'scope' => 'Apply to' ),
+            'sm_pages' => array( 'include_ids' => 'Individual pages or items' ),
+            'sm_types' => array( 'post_types' => 'All items by post type' ),
+            'sm_archives' => array( 'archives' => 'Archives by post type' ),
+            'sm_exclusions' => array( 'exclude_ids' => 'Individual exclusions' ),
+            'sm_reveal' => array( 'images' => 'Content images', 'backgrounds' => 'Background images', 'hold' => 'Hold before reveal', 'reveal' => 'Reveal', 'duration' => 'Fade duration' ),
+            'sm_appearance' => array( 'grain' => 'Grain', 'softness' => 'Field softness', 'separation' => 'Colour separation', 'seed' => 'Composition seed' ),
+        );
+        foreach ( $groups as $section => $fields ) {
+            add_settings_section( $section, '', '__return_false', 'studio-moon' );
+            foreach ( $fields as $key => $label ) { add_settings_field( 'sm_' . $key, esc_html( $label ), array( __CLASS__, 'field' ), 'studio-moon', $section, array( 'key' => $key, 'label_for' => 'sm_' . $key ) ); }
+        }
     }
     public static function field( $args ) {
         $key = $args['key']; $settings = self::get(); $name = self::OPTION . '[' . $key . ']';
@@ -79,8 +91,10 @@ final class Settings {
             self::content_picker( $key, (array) $settings[$key] );
         } elseif ( 'duration' === $key ) {
             echo '<input type="number" class="small-text" id="sm_duration" name="' . esc_attr( $name ) . '" min="0" max="3" step="0.05" value="' . esc_attr( $settings[$key] ) . '"> seconds<p class="description">Default: 0.2 seconds. Applies to content and background images. Snap is always immediate.</p>';
-        } elseif ( 'trigger' === $key ) {
-            echo '<select id="sm_trigger" name="' . esc_attr( $name ) . '"><option value="load" ' . selected( $settings[$key], 'load', false ) . '>While the image loads</option><option value="viewport" ' . selected( $settings[$key], 'viewport', false ) . '>When the image enters the viewport</option></select><p class="description">Loading mode skips images already downloaded. Viewport mode reveals each image once as it becomes visible, including cached images.</p>';
+        } elseif ( 'hold' === $key ) {
+            echo '<select id="sm_hold" name="' . esc_attr( $name ) . '">';
+            foreach ( array( 1, 2, 3 ) as $seconds ) { echo '<option value="' . (int) $seconds . '" ' . selected( (int) $settings[$key], $seconds, false ) . '>' . (int) $seconds . ( 1 === $seconds ? ' second' : ' seconds' ) . '</option>'; }
+            echo '</select><p class="description">Starts when the image enters the viewport. If you scroll past before it finishes, the hold restarts on re-entry. The reveal also waits for the photograph to be ready.</p>';
         } elseif ( 'reveal' === $key ) {
             echo '<select id="sm_reveal" name="' . esc_attr( $name ) . '"><option value="fade" ' . selected( $settings[$key], 'fade', false ) . '>Fade</option><option value="snap" ' . selected( $settings[$key], 'snap', false ) . '>Snap</option></select>';
         } else {
@@ -89,13 +103,34 @@ final class Settings {
             if ( $seed ) { echo '<p class="description">A fixed number gives the same colour arrangement on every visit.</p>'; }
         }
     }
+    private static function table( $section ) {
+        echo '<table class="form-table" role="presentation"><tbody>'; do_settings_fields( 'studio-moon', $section ); echo '</tbody></table>';
+    }
     public static function page() {
         if ( ! current_user_can( 'manage_options' ) ) { return; }
-        echo '<div class="wrap"><h1>Studio Moon</h1><p>Show an image-derived colour field while an image loads. Choose loading-only behaviour or reveal images once as they enter the viewport. Set the content selection, reveal timing and appearance here.</p>';
-        settings_errors();
-        echo '<form action="options.php" method="post">'; settings_fields( 'sm_atmosphere' ); do_settings_sections( 'studio-moon' ); submit_button(); echo '</form>';
-        echo '<hr><h2>Existing Media Library images</h2><p>Prepare colour palettes once for existing images. New uploads are prepared automatically. The original image files are not modified.</p><button type="button" class="button" id="sm-prepare">Prepare existing images</button><p id="sm-prepare-status" role="status" aria-live="polite"></p>';
-        echo '<h2>Exclusions</h2><p>Use the Media Library checkbox to exclude an image everywhere. Add <code>sm-no-atmosphere</code> to a row, column or image’s CSS classes to exclude that item and its children. Logos, icons, SVGs and images inside headers or navigation are skipped.</p><p>Pages, post types and archives are controlled above. No page-editor setting is required.</p></div>';
+        echo '<div class="wrap"><h1>Studio Moon</h1>'; settings_errors();
+        echo '<h2 class="nav-tab-wrapper" aria-label="Studio Moon sections"><a href="#content/pages" class="nav-tab nav-tab-active" data-sm-main="content">Content</a><a href="#settings/reveal" class="nav-tab" data-sm-main="settings">Settings</a></h2>';
+        $navigation = array( 'content' => array( 'pages' => 'Pages', 'types' => 'Post types', 'archives' => 'Archives', 'exclusions' => 'Exclusions' ), 'settings' => array( 'reveal' => 'Images & reveal', 'appearance' => 'Appearance', 'media' => 'Media Library' ) );
+        foreach ( $navigation as $group => $tabs ) {
+            echo '<ul class="subsubsub" data-sm-subnav="' . esc_attr( $group ) . '"' . ( 'content' === $group ? '' : ' hidden' ) . '>';
+            $index = 0; foreach ( $tabs as $tab => $label ) { echo '<li>' . ( $index++ ? ' | ' : '' ) . '<a href="#' . esc_attr( $group . '/' . $tab ) . '" data-sm-route="' . esc_attr( $group . '/' . $tab ) . '"' . ( 'content/pages' === $group . '/' . $tab ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>'; }
+            echo '</ul>';
+        }
+        echo '<div class="clear"></div><form action="options.php" method="post" id="sm-settings-form">'; settings_fields( 'sm_atmosphere' );
+        echo '<div data-sm-content-common>'; self::table( 'sm_scope' ); echo '</div>';
+        $panels = array(
+            'content/pages' => array( 'Individual pages and items', 'sm_pages', 'Choose a content type, search, then check the items to include. To restrict coverage to these selections, choose Selected pages, post types and archives above.' ),
+            'content/types' => array( 'Post types', 'sm_types', 'Bulk selection includes current and future single items. Combine it with individual pages and archives in Selected mode.' ),
+            'content/archives' => array( 'Archives', 'sm_archives', 'Choose archive coverage separately from individual posts and portfolio projects.' ),
+            'content/exclusions' => array( 'Individual exclusions', 'sm_exclusions', 'These items are excluded even when their post type, or the whole site, is enabled.' ),
+            'settings/reveal' => array( 'Images and reveal', 'sm_reveal', 'Images reveal once after entering the viewport. Hold time and fade duration are separate. Reduced motion uses an immediate reveal.' ),
+            'settings/appearance' => array( 'Colour atmosphere', 'sm_appearance', 'Adjust the image-derived colour field and its static grain.' ),
+        );
+        foreach ( $panels as $route => $panel ) {
+            echo '<div data-sm-panel="' . esc_attr( $route ) . '"' . ( 'content/pages' === $route ? '' : ' hidden' ) . '><h2>' . esc_html( $panel[0] ) . '</h2><p>' . esc_html( $panel[2] ) . '</p>'; self::table( $panel[1] ); echo '</div>';
+        }
+        echo '<div data-sm-panel="settings/media" hidden><h2>Media Library</h2><p>Prepare colour palettes once for existing images. New uploads are prepared automatically. Original image files are not modified.</p><button type="button" class="button" id="sm-prepare">Prepare existing images</button><p id="sm-prepare-status" role="status" aria-live="polite"></p><h3>Image exclusions</h3><p>Use the Media Library checkbox to exclude an image everywhere. The CSS class <code>sm-no-atmosphere</code> excludes an element and its children.</p></div>';
+        submit_button(); echo '</form></div>';
         wp_enqueue_script( 'sm-atmosphere-admin', plugins_url( '../assets/admin.js', __FILE__ ), array(), SM_ATMOSPHERE_VERSION, true );
         wp_localize_script( 'sm-atmosphere-admin', 'SMAtmosphereAdmin', array( 'ajaxUrl' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'sm_prepare_palettes' ), 'searchNonce' => wp_create_nonce( 'sm_search_content' ) ) );
     }

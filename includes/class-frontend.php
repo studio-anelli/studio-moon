@@ -39,7 +39,7 @@ final class Frontend {
         wp_enqueue_style( 'sm-atmosphere', plugins_url( '../assets/atmosphere.css', __FILE__ ), array(), SM_ATMOSPHERE_VERSION );
         // Head script observes newly parsed images; no output buffering or source replacement.
         wp_enqueue_script( 'sm-atmosphere', plugins_url( '../assets/atmosphere.js', __FILE__ ), array(), SM_ATMOSPHERE_VERSION, false );
-        $config = array( 'images' => (bool) $settings['images'], 'backgrounds' => (bool) $settings['backgrounds'], 'reveal' => $settings['reveal'], 'trigger' => $settings['trigger'], 'duration' => (float) $settings['duration'], 'grain' => $settings['grain'] / 100, 'diffusion' => $settings['softness'] / 100, 'strength' => $settings['separation'] / 100, 'seed' => (int) $settings['seed'], 'endpoint' => rest_url( 'studio-moon/v1/palettes' ) );
+        $config = array( 'images' => (bool) $settings['images'], 'backgrounds' => (bool) $settings['backgrounds'], 'reveal' => $settings['reveal'], 'trigger' => 'viewport', 'hold' => (int) $settings['hold'], 'duration' => (float) $settings['duration'], 'grain' => $settings['grain'] / 100, 'diffusion' => $settings['softness'] / 100, 'strength' => $settings['separation'] / 100, 'seed' => (int) $settings['seed'], 'endpoint' => rest_url( 'studio-moon/v1/palettes' ) );
         wp_add_inline_script( 'sm-atmosphere', 'window.SMAtmosphere=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
     }
     public static function attachment( $html, $id ) { return self::annotate( $html, $id ); }

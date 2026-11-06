@@ -1,4 +1,4 @@
-# Studio Moon 0.2.0
+# Studio Moon 0.3.0
 
 Atmospheric loading and image reveals for existing WordPress content images and backgrounds. A static, image-derived colour field with fine grain reveals the photograph using Snap or Fade. No new page-builder element or custom administration branding.
 
@@ -7,8 +7,20 @@ Atmospheric loading and image reveals for existing WordPress content images and 
 1. Install/activate the plugin, or update through Git Updater from the private `studio-anelli/studio-moon` repository, branch `main`.
 2. Open **Studio Moon** in the WordPress sidebar.
 3. Use **Prepare existing images** once for the current Media Library. New uploads are prepared automatically. Source image files are not changed.
-4. Enable the atmosphere and choose where it runs, then save.
-5. Clear the site’s HTML/optimization cache after changing settings or preparing palettes.
+4. In **Content**, enable the atmosphere and choose where it runs, then save.
+5. In **Settings → Images & reveal**, choose a 1, 2 or 3-second hold, plus Snap or Fade.
+6. Clear the site’s HTML/optimization cache after changing settings or preparing palettes.
+
+## Tabs
+
+The native WordPress settings screen has two main tabs:
+
+| Main tab | Sub-tabs |
+| --- | --- |
+| Content | Pages, Post types, Archives, Exclusions |
+| Settings | Images & reveal, Appearance, Media Library |
+
+Tab switching preserves unsaved edits. Save Changes saves all panels together. The selected sub-tab is remembered during the browser session.
 
 ## Where it runs
 
@@ -29,19 +41,18 @@ When upgrading from 0.1.x, old per-page enabled/disabled choices are migrated in
 ## Images and reveal
 
 - **Content images** and **Background images** can be enabled independently.
-- **Reveal trigger:**
-  - **While the image loads:** show the atmosphere only during loading. Images already downloaded appear immediately.
-  - **When the image enters the viewport:** reveal each image once it is both decoded and visible, including cached/preloaded images. Use this mode when the desired effect should be visible while scrolling.
+- Images reveal **only after entering the viewport**, including cached and preloaded images.
+- **Hold before reveal:** 1, 2 or 3 seconds, default 1. The timer starts when the atmosphere is visible, not when the page or image starts loading. If you scroll away before the reveal, it resets and starts again on re-entry. The photograph must also be decoded before revealing, so a slow image never reveals before it is ready.
 - **Reveal:** Fade or Snap.
 - **Fade duration:** 0–3 seconds, in 0.05-second increments. Default 0.2 seconds. Applies to both content and background images. Snap is immediate regardless of duration.
 - **Grain**, **Field softness** and **Colour separation:** 0–100%.
 - **Composition seed:** keeps the colour arrangement consistent across visits.
 
-No artificial hold time is added. Reduced motion uses an immediate reveal.
+Reduced motion skips the hold and fade and uses an immediate reveal on viewport entry.
 
 ## Image/element exclusions
 
-- **Media Library → image attachment → Exclude this image** excludes that attachment everywhere, including backgrounds resolved from its URL.
+- **WordPress Media Library → image attachment → Exclude this image** excludes that attachment everywhere, including backgrounds resolved from its URL.
 - Standard WPBakery row, column and single-image settings include **Extra → Atmospheric loading → Exclude this item and its images**.
 - For Impreza-specific elements or theme templates, use the existing CSS class field: `sm-no-atmosphere`. The class excludes the element and its descendants. `data-sm-atmosphere="off"` is also supported.
 - Logos/icons, SVGs and images in headers/navigation are skipped. Image files whose longest side is 128px or less are not prepared.
@@ -58,7 +69,7 @@ No artificial hold time is added. Reduced motion uses an immediate reveal.
 ## Palette preparation and limits
 
 - Palettes are prepared locally through the WordPress image editor plus GD or Imagick. At least one of those image-processing extensions is required.
-- Previously unprepared attachments encountered on the front end are scheduled through WP-Cron. Run the preparation button for reliable first-visit coverage.
+- Previously unprepared attachments encountered on the front end are scheduled through WP-Cron. Run **Settings → Media Library → Prepare existing images** for reliable first-visit coverage.
 - Automatic background URL lookup is limited to local Media Library URLs. External/CDN-rewritten URLs, CSS `image-set()`, pseudo-element backgrounds and slideshow/video backgrounds are left untouched in this release.
 - Unsupported/unprepared resources use normal browser loading.
 - A restrictive Content Security Policy that blocks `data:` images prevents the atmospheric background layer; the original background remains usable.
@@ -72,7 +83,8 @@ Tested in WordPress 7.1.4 / PHP 8.3.36:
 - Central singular-page, post-type, blog-index, Portfolio archive and Portfolio-taxonomy targeting.
 - Exclusion precedence and the master switch.
 - Migration of legacy enabled/disabled pages.
-- Native UI search, selection, save and duration persistence.
+- Native UI search, selection, save, cross-tab edit preservation and hold/duration persistence.
+- Deterministic hold tests: no offscreen countdown, exact elapsed hold, cancellation on exit and restart on re-entry.
 - Prepared palettes, source/`srcset` retention and local-media-only public lookup with private-parent protection.
 - Slow-loading content/background fixtures; background layers and positions restored after reveal.
 - Cached offscreen image/background atmospheres waiting for visibility and being removed after entry.
@@ -82,3 +94,7 @@ All source is included; no build step is needed. Deactivation stops the effect. 
 Extension points: `sm_atmosphere_enabled` filters the resolved enabled state; `_sm_atmosphere_exclude` attachment meta (`1`) excludes an attachment.
 
 License: GPL-2.0-or-later.
+
+## Upgrade to 0.3.0
+
+Existing targeting and appearance choices are preserved. Reveals now always wait for viewport entry, with a one-second default hold. Loading-only mode has been removed as requested.
