@@ -5,7 +5,7 @@ final class Settings {
     const OPTION = 'sm_atmosphere_settings';
     const META = '_sm_atmosphere_mode';
     public static function defaults() {
-        return array( 'enabled' => 0, 'images' => 1, 'backgrounds' => 1, 'reveal' => 'fade', 'trigger' => 'viewport', 'grain' => 35, 'softness' => 65, 'separation' => 70, 'seed' => 3, 'duration' => 0.2, 'hold' => 1, 'scope' => 'all', 'post_types' => array(), 'archives' => array(), 'include_ids' => array(), 'exclude_ids' => array(), 'targeting_version' => 3 );
+        return array( 'enabled' => 0, 'images' => 1, 'backgrounds' => 1, 'reveal' => 'fade', 'trigger' => 'viewport', 'grain' => 35, 'softness' => 65, 'separation' => 70, 'seed' => 3, 'duration' => 0.2, 'hold' => 1, 'scope' => 'all', 'post_types' => array(), 'archives' => array(), 'include_ids' => array(), 'exclude_ids' => array(), 'targeting_version' => 3, 'scroll_enabled' => 0, 'scroll_smoothing' => 10, 'scroll_wheel' => 85, 'parallax_enabled' => 0, 'image_parallax' => 35, 'background_parallax' => 45, 'section_parallax' => 20, 'background_overscan' => 8, 'parallax_easing' => 'soft' );
     }
     public static function get() { return wp_parse_args( (array) get_option( self::OPTION, array() ), self::defaults() ); }
     public static function boot() {
@@ -22,7 +22,9 @@ final class Settings {
     }
     public static function sanitize( $value ) {
         $value = is_array( $value ) ? $value : array(); $out = self::defaults();
-        foreach ( array( 'enabled', 'images', 'backgrounds' ) as $key ) { $out[$key] = empty( $value[$key] ) ? 0 : 1; }
+        foreach ( array( 'enabled', 'images', 'backgrounds', 'scroll_enabled', 'parallax_enabled' ) as $key ) { $out[$key] = empty( $value[$key] ) ? 0 : 1; }
+        foreach ( array( 'scroll_smoothing' => array( 4, 22 ), 'scroll_wheel' => array( 50, 140 ), 'image_parallax' => array( 0, 150 ), 'background_parallax' => array( 0, 150 ), 'section_parallax' => array( 0, 80 ), 'background_overscan' => array( 0, 30 ) ) as $key => $range ) { $out[$key] = max( $range[0], min( $range[1], isset( $value[$key] ) && is_numeric( $value[$key] ) ? (int) $value[$key] : $out[$key] ) ); }
+        $out['parallax_easing'] = isset( $value['parallax_easing'] ) && in_array( $value['parallax_easing'], array( 'direct', 'soft', 'cinematic' ), true ) ? $value['parallax_easing'] : 'soft';
         $out['trigger'] = 'viewport';
         $out['hold'] = isset( $value['hold'] ) && in_array( (string) $value['hold'], array( '1', '2', '3' ), true ) ? (int) $value['hold'] : 1;
         $out['reveal'] = isset( $value['reveal'] ) && 'snap' === $value['reveal'] ? 'snap' : 'fade';
@@ -66,6 +68,8 @@ final class Settings {
             'sm_archives' => array( 'archives' => 'Archives by post type' ),
             'sm_exclusions' => array( 'exclude_ids' => 'Individual exclusions' ),
             'sm_reveal' => array( 'images' => 'Content images', 'backgrounds' => 'Background images', 'hold' => 'Hold before reveal', 'reveal' => 'Reveal', 'duration' => 'Fade duration' ),
+            'sm_scroll' => array( 'scroll_enabled' => 'Enable Lenis', 'scroll_smoothing' => 'Smoothing', 'scroll_wheel' => 'Wheel response' ),
+            'sm_parallax' => array( 'parallax_enabled' => 'Enable parallax', 'image_parallax' => 'Image travel', 'background_parallax' => 'Background travel', 'section_parallax' => 'Section content travel', 'background_overscan' => 'Background overscan', 'parallax_easing' => 'Easing' ),
             'sm_appearance' => array( 'grain' => 'Grain', 'softness' => 'Field softness', 'separation' => 'Colour separation', 'seed' => 'Composition seed' ),
         );
         foreach ( $groups as $section => $fields ) {
@@ -75,9 +79,15 @@ final class Settings {
     }
     public static function field( $args ) {
         $key = $args['key']; $settings = self::get(); $name = self::OPTION . '[' . $key . ']';
-        if ( in_array( $key, array( 'enabled', 'images', 'backgrounds' ), true ) ) {
-            $labels = array( 'enabled' => 'Enable atmospheric images on the content selected below', 'images' => 'Apply to content images', 'backgrounds' => 'Apply to image backgrounds, including rows and columns' );
+        if ( in_array( $key, array( 'enabled', 'images', 'backgrounds', 'scroll_enabled', 'parallax_enabled' ), true ) ) {
+            $labels = array( 'scroll_enabled' => 'Enable smooth wheel scrolling on selected content', 'parallax_enabled' => 'Enable parallax on marked images, backgrounds and sections', 'enabled' => 'Enable atmospheric images on the content selected below', 'images' => 'Apply to content images', 'backgrounds' => 'Apply to image backgrounds, including rows and columns' );
             echo '<label><input id="sm_' . esc_attr( $key ) . '" type="checkbox" name="' . esc_attr( $name ) . '" value="1" ' . checked( $settings[$key], 1, false ) . '> ' . esc_html( $labels[$key] ) . '</label>';
+        } elseif ( 'parallax_easing' === $key ) {
+            echo '<select id="sm_parallax_easing" name="' . esc_attr( $name ) . '">';
+            foreach ( array( 'direct' => 'Direct', 'soft' => 'Soft', 'cinematic' => 'Cinematic' ) as $value => $label ) { echo '<option value="' . esc_attr( $value ) . '" ' . selected( $settings[$key], $value, false ) . '>' . esc_html( $label ) . '</option>'; } echo '</select>';
+        } elseif ( in_array( $key, array( 'scroll_smoothing', 'scroll_wheel', 'image_parallax', 'background_parallax', 'section_parallax', 'background_overscan' ), true ) ) {
+            $ranges = array( 'scroll_smoothing' => array( 4, 22, '/ 100 (default 10 = 0.10)' ), 'scroll_wheel' => array( 50, 140, '%' ), 'image_parallax' => array( 0, 150, 'px' ), 'background_parallax' => array( 0, 150, 'px' ), 'section_parallax' => array( 0, 80, 'px' ), 'background_overscan' => array( 0, 30, '%' ) ); $range = $ranges[$key];
+            echo '<input type="number" class="small-text" id="sm_' . esc_attr( $key ) . '" name="' . esc_attr( $name ) . '" min="' . (int) $range[0] . '" max="' . (int) $range[1] . '" step="1" value="' . esc_attr( $settings[$key] ) . '"> ' . esc_html( $range[2] );
         } elseif ( 'scope' === $key ) {
             echo '<select id="sm_scope" name="' . esc_attr( $name ) . '"><option value="all" ' . selected( $settings[$key], 'all', false ) . '>All public pages and archives</option><option value="selected" ' . selected( $settings[$key], 'selected', false ) . '>Selected pages, post types and archives</option></select><p class="description">In Selected mode, the checked post types, archives and individual items are combined. Individual exclusions always take priority.</p>';
         } elseif ( 'post_types' === $key || 'archives' === $key ) {
@@ -110,7 +120,7 @@ final class Settings {
         if ( ! current_user_can( 'manage_options' ) ) { return; }
         echo '<div class="wrap"><h1>Studio Moon</h1>'; settings_errors();
         echo '<h2 class="nav-tab-wrapper" aria-label="Studio Moon sections"><a href="#content/pages" class="nav-tab nav-tab-active" data-sm-main="content">Content</a><a href="#settings/reveal" class="nav-tab" data-sm-main="settings">Settings</a></h2>';
-        $navigation = array( 'content' => array( 'pages' => 'Pages', 'types' => 'Post types', 'archives' => 'Archives', 'exclusions' => 'Exclusions' ), 'settings' => array( 'reveal' => 'Images & reveal', 'appearance' => 'Appearance', 'media' => 'Media Library' ) );
+        $navigation = array( 'content' => array( 'pages' => 'Pages', 'types' => 'Post types', 'archives' => 'Archives', 'exclusions' => 'Exclusions' ), 'settings' => array( 'reveal' => 'Images & reveal', 'appearance' => 'Appearance', 'scroll' => 'Smooth scrolling', 'parallax' => 'Parallax', 'media' => 'Media Library' ) );
         foreach ( $navigation as $group => $tabs ) {
             echo '<ul class="subsubsub" data-sm-subnav="' . esc_attr( $group ) . '"' . ( 'content' === $group ? '' : ' hidden' ) . '>';
             $index = 0; foreach ( $tabs as $tab => $label ) { echo '<li>' . ( $index++ ? ' | ' : '' ) . '<a href="#' . esc_attr( $group . '/' . $tab ) . '" data-sm-route="' . esc_attr( $group . '/' . $tab ) . '"' . ( 'content/pages' === $group . '/' . $tab ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>'; }
@@ -124,6 +134,8 @@ final class Settings {
             'content/archives' => array( 'Archives', 'sm_archives', 'Choose archive coverage separately from individual posts and portfolio projects.' ),
             'content/exclusions' => array( 'Individual exclusions', 'sm_exclusions', 'These items are excluded even when their post type, or the whole site, is enabled.' ),
             'settings/reveal' => array( 'Images and reveal', 'sm_reveal', 'Images reveal once after entering the viewport. Hold time and fade duration are separate. Reduced motion uses an immediate reveal.' ),
+            'settings/scroll' => array( 'Smooth scrolling', 'sm_scroll', 'Lenis uses the Content selections and exclusions independently of atmospheric loading. Touch, reduced motion and nested scroll areas keep native scrolling. Lower smoothing values feel heavier.' ),
+            'settings/parallax' => array( 'Parallax', 'sm_parallax', 'Uses the Content selections. Enable the module, then choose a mode in the WPBakery element’s Extra tab, or use sm-image-parallax, sm-bg-parallax or sm-section-parallax as an extra CSS class. Rows stay in place; section mode moves their inner content. Native theme parallax should be disabled on the same element.' ),
             'settings/appearance' => array( 'Colour atmosphere', 'sm_appearance', 'Adjust the image-derived colour field and its static grain.' ),
         );
         foreach ( $panels as $route => $panel ) {
@@ -164,14 +176,22 @@ final class Settings {
         if ( ! function_exists( 'vc_add_param' ) ) { return; }
         foreach ( array( 'vc_row', 'vc_row_inner', 'vc_column', 'vc_column_inner', 'vc_single_image' ) as $tag ) {
             vc_add_param( $tag, array( 'type' => 'checkbox', 'heading' => 'Atmospheric loading', 'param_name' => 'sm_atmosphere_exclude', 'value' => array( 'Exclude this item and its images' => 'yes' ), 'group' => 'Extra', 'description' => 'Uses the page and global settings unless excluded.' ) );
+            $modes = array( 'None' => '', 'Section content' => 'section' );
+            if ( 'vc_single_image' === $tag ) { $modes = array( 'None' => '', 'Image in clipped frame' => 'image' ); }
+            else { $modes['Background image'] = 'bg'; }
+            vc_add_param( $tag, array( 'type' => 'dropdown', 'heading' => 'Studio Moon parallax', 'param_name' => 'sm_parallax', 'value' => $modes, 'group' => 'Extra', 'description' => 'Enable Parallax in Studio Moon settings. Uses the shared content selection.' ) );
         }
     }
     public static function builder_exclusion( $html, $tag, $attr ) {
-        if ( empty( $attr['sm_atmosphere_exclude'] ) || 'yes' !== $attr['sm_atmosphere_exclude'] || ! is_string( $html ) ) { return $html; }
+        if ( ! is_string( $html ) ) { return $html; }
+        $exclude = isset( $attr['sm_atmosphere_exclude'] ) && 'yes' === $attr['sm_atmosphere_exclude'];
+        $mode = isset( $attr['sm_parallax'] ) && in_array( $attr['sm_parallax'], array( 'image', 'bg', 'section' ), true ) ? $attr['sm_parallax'] : '';
+        if ( ! $exclude && ! $mode ) { return $html; }
         $processor = new \WP_HTML_Tag_Processor( $html );
         while ( $processor->next_tag() ) {
             if ( in_array( $processor->get_tag(), array( 'STYLE', 'SCRIPT', 'LINK', 'META' ), true ) ) { continue; }
-            $processor->add_class( 'sm-no-atmosphere' ); break;
+            if ( $exclude ) { $processor->add_class( 'sm-no-atmosphere' ); }
+            if ( $mode ) { $processor->add_class( 'sm-' . $mode . '-parallax' ); } break;
         }
         return $processor->get_updated_html();
     }

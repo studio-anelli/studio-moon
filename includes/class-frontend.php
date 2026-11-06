@@ -33,8 +33,21 @@ final class Frontend {
         return false;
     }
     public static function assets() {
-        if ( ! self::enabled() ) { return; }
         $settings = Settings::get();
+        $selection = $settings; $selection['enabled'] = 1;
+        $safe = ! is_admin() && ! is_feed() && ! is_embed() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) && ! ( function_exists( 'vc_is_inline' ) && vc_is_inline() ) && ! ( is_singular() && post_password_required() );
+        if ( $safe && self::matches_selection( $selection ) && ( $settings['scroll_enabled'] || $settings['parallax_enabled'] ) ) {
+            $dependencies = array();
+            if ( $settings['scroll_enabled'] ) {
+                wp_enqueue_style( 'sm-lenis', plugins_url( '../assets/vendor/lenis.css', __FILE__ ), array(), '1.3.27' );
+                wp_enqueue_script( 'sm-lenis', plugins_url( '../assets/vendor/lenis.min.js', __FILE__ ), array(), '1.3.27', true ); $dependencies[] = 'sm-lenis';
+            }
+            wp_enqueue_style( 'sm-motion', plugins_url( '../assets/motion.css', __FILE__ ), array(), SM_ATMOSPHERE_VERSION );
+            wp_enqueue_script( 'sm-motion', plugins_url( '../assets/motion.js', __FILE__ ), $dependencies, SM_ATMOSPHERE_VERSION, true );
+            $motion = array_intersect_key( $settings, array_flip( array( 'scroll_enabled', 'scroll_smoothing', 'scroll_wheel', 'parallax_enabled', 'image_parallax', 'background_parallax', 'section_parallax', 'background_overscan', 'parallax_easing' ) ) );
+            wp_add_inline_script( 'sm-motion', 'window.SMMotionConfig=' . wp_json_encode( $motion ) . ';', 'before' );
+        }
+        if ( ! self::enabled() ) { return; }
         if ( empty( $settings['images'] ) && empty( $settings['backgrounds'] ) ) { return; }
         wp_enqueue_style( 'sm-atmosphere', plugins_url( '../assets/atmosphere.css', __FILE__ ), array(), SM_ATMOSPHERE_VERSION );
         // Head script observes newly parsed images; no output buffering or source replacement.

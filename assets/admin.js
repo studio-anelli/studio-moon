@@ -38,7 +38,7 @@
 
 (() => {
   const form=document.getElementById('sm-settings-form');if(!form)return;
-  const allowed=['content/pages','content/types','content/archives','content/exclusions','settings/reveal','settings/appearance','settings/media'];
+  const allowed=['content/pages','content/types','content/archives','content/exclusions','settings/reveal','settings/appearance','settings/media','settings/scroll','settings/parallax'];
   const key='studio-moon-settings-tab';
   function current(){let value=location.hash.slice(1);if(!allowed.includes(value)){try{value=sessionStorage.getItem(key);}catch{}}return allowed.includes(value)?value:'content/pages';}
   function activate(route){if(!allowed.includes(route))route='content/pages';const group=route.split('/')[0];for(const link of document.querySelectorAll('[data-sm-main]')){link.classList.toggle('nav-tab-active',link.dataset.smMain===group);if(link.dataset.smMain===group)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}for(const nav of document.querySelectorAll('[data-sm-subnav]'))nav.hidden=nav.dataset.smSubnav!==group;for(const link of document.querySelectorAll('[data-sm-route]')){const active=link.dataset.smRoute===route;link.classList.toggle('current',active);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}for(const panel of form.querySelectorAll('[data-sm-panel]'))panel.hidden=panel.dataset.smPanel!==route;form.querySelector('[data-sm-content-common]').hidden=group!=='content';form.querySelector('p.submit').hidden=route==='settings/media';try{sessionStorage.setItem(key,route);}catch{}}

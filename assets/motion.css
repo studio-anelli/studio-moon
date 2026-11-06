@@ -1,0 +1,10 @@
+.sm-motion-frame { display:block; overflow:clip; }
+.sm-motion-image { display:block; transform-origin:center; }
+.sm-motion-image > img, .sm-motion-image > picture { display:block; }
+.sm-motion-bg-frame { position:relative; overflow:clip; }
+.sm-motion-background { position:absolute; inset:calc(-1 * var(--sm-motion-pad, 0px)) 0; pointer-events:none; }
+.sm-motion-content { position:relative; }
+.sm-motion-target { will-change:translate; }
+@media (prefers-reduced-motion:reduce) {
+ .sm-motion-target { translate:none !important; scale:none !important; will-change:auto; }
+}
