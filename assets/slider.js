@@ -9,7 +9,7 @@ function cardTravel(t,mode){return ease(clamp((t-.12)/.76,0,1),mode);}
 function ease(t,mode){if(mode==='cinematic')return t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2;if(mode==='soft')return t*t*t*(t*(t*6-15)+10);return 1-Math.pow(1-t,4);}
 function initialize(root){
  if(instances.has(root))return;
- let cfg;try{cfg=JSON.parse(root.dataset.smSlider);}catch{return;}cfg.image_parallax=cfg.image_parallax||(cfg.drift?'horizontal':'off');cfg.image_parallax_amount=clamp(Number(cfg.image_parallax_amount??(cfg.drift?6:16)),0,60);cfg.easing=cfg.easing||'editorial';cfg.transition_duration=clamp(Number(cfg.transition_duration)||900,300,1800);cfg.depth=clamp(Number(cfg.depth??45),0,100);cfg.fit=cfg.fit||getComputedStyle(root).getPropertyValue('--sm-gallery-fit').trim()||'cover';root.classList.toggle('sm-slider--cover',cfg.fit==='cover');
+ let cfg;try{cfg=JSON.parse(root.dataset.smSlider);}catch{return;}cfg.image_parallax=cfg.image_parallax||(cfg.drift?'horizontal':'off');cfg.image_parallax_amount=clamp(Number(cfg.image_parallax_amount??(cfg.drift?6:16)),0,60);cfg.easing=cfg.easing||'editorial';cfg.transition_duration=clamp(Number(cfg.transition_duration)||900,300,1800);cfg.depth=clamp(Number(cfg.depth??45),0,100);cfg.fit=cfg.fit||getComputedStyle(root).getPropertyValue('--sm-gallery-fit').trim()||'cover';root.classList.toggle('sm-slider--cover',cfg.fit==='cover');root.classList.toggle('sm-slider--contain-parallax',cfg.fit==='contain'&&cfg.image_parallax!=='off');
  const wall=root.querySelector('.sm-gallery-wall'),initial=root.querySelector('.sm-gallery-list');if(!initial)return;
  const originals=[...initial.children];if(!originals.length)return;
  let channels=[],raf=0,last=0,visible=false,paused=false,hover=false,focused=false,drag=null,suppress=false,impulse=0,lastScroll=scrollY,lastScrollTime=performance.now(),lightbox=null,returnFocus=null;
@@ -49,7 +49,7 @@ function initialize(root){
     const x=cfg.image_parallax==='horizontal',amount=cfg.image_parallax_amount,value=clamp(delta,-1,1)*amount;
     g.media.dataset.smImageParallax=cfg.image_parallax;
     setStyle(g.media,'--sm-image-x',x?value.toFixed(2)+'px':'0px');setStyle(g.media,'--sm-image-y',x?'0px':value.toFixed(2)+'px');
-    setStyle(g.media,'--sm-image-scale',String(amount>0?(cfg.fit==='contain'?Math.max(.1,1-2*(amount+1)/Math.max(1,x?g.width:g.height)):1+2*(amount+1)/Math.max(1,x?g.width:g.height)):1));
+    setStyle(g.media,'--sm-image-scale',String(amount>0&&cfg.fit!=='contain'?1+2*(amount+1)/Math.max(1,x?g.width:g.height):1));
    }
   }
  }

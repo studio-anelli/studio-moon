@@ -82,3 +82,13 @@
 /* Horizontal galleries never consume vertical page scrolling. */
 .sm-slider:not(.sm-slider--columns) .sm-gallery-viewport { overflow-x:auto; overflow-y:hidden; overscroll-behavior-y:auto; }
 .sm-slider.sm-gallery-no-drag:not(.sm-slider--columns) .sm-gallery-viewport { overflow-x:hidden; }
+
+/* Contain fit moves the complete frame; never shrink the image into a white border. */
+.sm-slider--contain-parallax .sm-slide figure,
+.sm-slider--contain-parallax .sm-slide-link { overflow:visible; }
+.sm-slider--contain-parallax .sm-slide-media[data-sm-image-parallax] { translate:var(--sm-image-x,0px) var(--sm-image-y,0px); }
+.sm-slider--contain-parallax .sm-slide-media[data-sm-image-parallax] > img,
+.sm-slider--contain-parallax .sm-slide-media[data-sm-image-parallax] > .sm-atmosphere-canvas { translate:none; scale:1; }
+@media(prefers-reduced-motion:reduce) {
+ .sm-slider--contain-parallax .sm-slide-media[data-sm-image-parallax] { translate:none; }
+}
