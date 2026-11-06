@@ -61,3 +61,5 @@
 
 .sm-slider--cards .sm-slide { position:relative; }
 .sm-slider--cards.sm-slider--cover .sm-gallery-viewport { padding-block:0; overflow-y:hidden; }
+
+.sm-slider--columns { width:var(--sm-gallery-wall-width,100%); max-width:100%; margin-inline:auto; }

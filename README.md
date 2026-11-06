@@ -165,3 +165,7 @@ For Cards with Cover fit, the centred card grows to the full gallery width at it
 WPBakery uses native dependencies to hide column counts in Cards, wall height outside Columns, card depth outside Cards, playback speed without autoplay and scroll influence when scroll response is off. Compound conditions also hide inertia and hover pause without continuous motion, and inline settings when a saved slider ID is entered. The saved-slider editor follows the same visibility rules. Hidden controls stay in the form so switching layouts does not erase settings.
 
 Validation: server and DOM checks cover native field dependencies, preserved hidden values, distinct column velocities, full-width card geometry and neighbouring-card recession. Browser preview was unavailable for this revision; final appearance should be reviewed in the active theme.
+
+### Column wall width (0.7.1)
+
+In the Columns layout, **Layout → Column wall width** sets the centred wall to 10–100% of its containing WPBakery column. Default 100% preserves existing walls. Available in the direct element and saved editor; hidden for Filmstrip and Cards. Inline shortcode attribute: `wall_width="80"`. To span the page, use a full-width WPBakery row and keep this at 100%.
