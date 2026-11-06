@@ -1,4 +1,4 @@
-.sm-motion-frame { display:block; overflow:clip; }
+.sm-motion-frame { display:block; overflow:clip; border-radius:inherit; isolation:isolate; }
 .sm-motion-image { display:block; transform-origin:center; }
 .sm-motion-image > img, .sm-motion-image > picture { display:block; }
 .sm-motion-bg-frame { position:relative; overflow:clip; }

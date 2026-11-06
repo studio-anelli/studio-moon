@@ -15,7 +15,7 @@ function prepare(el){
   const img=el.matches('img')?el:el.querySelector('img');if(!img||img.closest('.sm-motion-frame'))return;
   const media=img.closest('picture')||img, parent=media.parentElement;if(!parent)return;
   // Keep the image and its atmospheric canvas in one moving coordinate system.
-  frame=document.createElement('span');frame.className='sm-motion-frame';target=document.createElement('span');target.className='sm-motion-image';
+  frame=document.createElement('span');frame.className='sm-motion-frame';const radius=getComputedStyle(img).borderRadius;if(radius&&radius!=='0px')frame.style.borderRadius=radius;target=document.createElement('span');target.className='sm-motion-image';
   parent.insertBefore(frame,media);frame.append(target);target.append(media);
  }else if(mode==='section'){
   targets=Array.from(el.children).filter(c=>c.matches('.l-section-h,.vc_column-inner,.vc_row,.wpb_wrapper,.vc_column_container,.wpb_column'));target=targets[0];
@@ -36,7 +36,7 @@ function prepare(el){
  }
  if(getComputedStyle(target).translate!=='none'||getComputedStyle(target).scale!=='none'){if(target._smRestore)target._smRestore();return;}
  targets=targets||[target];if(targets.some(t=>getComputedStyle(t).translate!=='none'||getComputedStyle(t).scale!=='none'))return;
- const state={el,mode,target,targets,frame,y:0,initialized:false};states.set(el,state);targets.forEach(t=>t.classList.add('sm-motion-target'));schedule();
+ const state={el,mode,target,targets,frame,axis:mode==='image'&&el.dataset.smParallaxAxis==='horizontal'?'x':'y',y:0,initialized:false};states.set(el,state);targets.forEach(t=>t.classList.add('sm-motion-target'));schedule();
 }
 function scan(root=document){if(!cfg.parallax_enabled||reduced.matches)return;const selector='.sm-image-parallax,.sm-bg-parallax,.sm-section-parallax';if(root instanceof Element&&root.matches(selector))prepare(root);root.querySelectorAll?.(selector).forEach(prepare);}
 function tick(now){
@@ -48,8 +48,8 @@ function tick(now){
   const p=clamp((h-r.top)/(h+r.height),0,1),goal=(p-.5)*travel*(s.mode==='section'?Math.sin(Math.PI*p):1);
   const easing=el.dataset.smEasing||cfg.parallax_easing,alpha=easing==='direct'?1:1-Math.pow(1-(easing==='cinematic'?.085:.2),delta/16.67);
   if(!s.initialized){s.y=goal;s.initialized=true;}else s.y+= (goal-s.y)*alpha;if(Math.abs(goal-s.y)<.05)s.y=goal;else settling=true;
-  s.targets.forEach(t=>{t.style.translate='0 '+s.y.toFixed(3)+'px';});
-  if(s.mode==='image')s.target.style.scale=String(1+(travel+2)/r.height);
+  s.targets.forEach(t=>{t.style.translate=s.axis==='x'?s.y.toFixed(3)+'px 0':'0 '+s.y.toFixed(3)+'px';});
+  if(s.mode==='image')s.target.style.scale=String(1+(travel+2)/Math.max(1,s.axis==='x'?r.width:r.height));
   if(s.mode==='background'){
    // Enough extra image area for the full travel even when overscan is zero.
    const pad=Math.max(travel/2+1,r.height*number(cfg.background_overscan,8,0,30)/100/2);
@@ -78,12 +78,12 @@ function preference(){
 function start(){
  if(document.body.matches('.vc_editor,.vc_inline')||document.documentElement.classList.contains('vc_editor'))return;
  scan();smooth();
- observer=new MutationObserver(records=>{for(const record of records){for(const node of record.addedNodes)if(node.nodeType===1)scan(node);if(record.removedNodes.length)scan(record.target);if(record.type==='attributes'){const marked=record.target.closest('.sm-bg-parallax,.sm-image-parallax');if(marked&&!states.has(marked))prepare(marked);}}});
+ observer=new MutationObserver(records=>{for(const record of records){for(const node of record.addedNodes)if(node.nodeType===1)scan(node);if(record.removedNodes.length){scan(record.target);const marked=record.target.closest?.('.sm-image-parallax,.sm-bg-parallax');if(marked&&!states.has(marked))prepare(marked);}if(record.type==='attributes'){const marked=record.target.closest('.sm-bg-parallax,.sm-image-parallax');if(marked&&!states.has(marked))prepare(marked);}}});
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
  addEventListener('scroll',schedule,{passive:true});addEventListener('resize',()=>{lenis?.resize();schedule();},{passive:true});
  reduced.addEventListener('change',preference);
  addEventListener('pagehide',()=>{lenis?.stop();});addEventListener('pageshow',()=>{lenis?.start();lenis?.resize();schedule();});
- window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.7.5',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
+ window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.8.0',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

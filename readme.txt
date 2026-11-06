@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.5
+Stable tag: 0.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,11 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.8.0 =
+* Add a Moonstudio tab to WPBakery rows, columns and single-image elements, including Impreza images.
+* Add per-element atmosphere Default / Enable / Disable controls, including opt-in outside selected pages.
+* Add horizontal or vertical parallax for single images, with axis-aware clipping overscan.
 
 = 0.7.5 =
 * Limit Atmosphere content selections and exclusions to Atmosphere only.

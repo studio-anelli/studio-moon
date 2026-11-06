@@ -46,12 +46,12 @@ final class Frontend {
             $motion = array_intersect_key( $settings, array_flip( array( 'scroll_enabled', 'scroll_smoothing', 'scroll_wheel', 'parallax_enabled', 'image_parallax', 'background_parallax', 'section_parallax', 'background_overscan', 'parallax_easing' ) ) );
             wp_add_inline_script( 'sm-motion', 'window.SMMotionConfig=' . wp_json_encode( $motion ) . ';', 'before' );
         }
-        if ( ! self::enabled() ) { return; }
-        if ( empty( $settings['images'] ) && empty( $settings['backgrounds'] ) ) { return; }
+        if ( ! $safe ) { return; }
+        // Explicit element opt-ins can occur in reusable blocks/templates rendered after wp_head.
         wp_enqueue_style( 'sm-atmosphere', plugins_url( '../assets/atmosphere.css', __FILE__ ), array(), SM_ATMOSPHERE_VERSION );
         // Head script observes newly parsed images; no output buffering or source replacement.
         wp_enqueue_script( 'sm-atmosphere', plugins_url( '../assets/atmosphere.js', __FILE__ ), array(), SM_ATMOSPHERE_VERSION, false );
-        $config = array( 'images' => (bool) $settings['images'], 'backgrounds' => (bool) $settings['backgrounds'], 'reveal' => $settings['reveal'], 'trigger' => 'viewport', 'hold' => (int) $settings['hold'], 'duration' => (float) $settings['duration'], 'grain' => $settings['grain'] / 100, 'diffusion' => $settings['softness'] / 100, 'strength' => $settings['separation'] / 100, 'seed' => (int) $settings['seed'], 'endpoint' => rest_url( 'studio-moon/v1/palettes' ) );
+        $config = array( 'pageEnabled' => self::enabled(), 'images' => (bool) $settings['images'], 'backgrounds' => (bool) $settings['backgrounds'], 'reveal' => $settings['reveal'], 'trigger' => 'viewport', 'hold' => (int) $settings['hold'], 'duration' => (float) $settings['duration'], 'grain' => $settings['grain'] / 100, 'diffusion' => $settings['softness'] / 100, 'strength' => $settings['separation'] / 100, 'seed' => (int) $settings['seed'], 'endpoint' => rest_url( 'studio-moon/v1/palettes' ) );
         wp_add_inline_script( 'sm-atmosphere', 'window.SMAtmosphere=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
     }
     public static function attachment( $html, $id ) { return self::annotate( $html, $id ); }

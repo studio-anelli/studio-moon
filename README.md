@@ -105,7 +105,7 @@ Both modules are optional and disabled on upgrade. In **Scroll → Settings**, e
 
 In **Parallax → Settings**, enable the module and set image travel (0–150px), background travel (0–150px), section content travel (0–80px), overscan (0–30%) and Direct / Soft / Cinematic easing. Defaults match DURF Motion: 35px / 45px / 20px, 8% overscan, Soft easing. Both modules are independent of Atmosphere targeting: Lenis applies site-wide when enabled, and parallax applies to explicitly marked elements.
 
-Use WPBakery’s existing element **Extra → Studio Moon parallax** dropdown, or these Extra CSS classes:
+Use WPBakery’s existing element **Moonstudio → Parallax** dropdown, or these Extra CSS classes:
 
 - `sm-image-parallax`: an image inside a clipped frame. Can be put on an image element or its image container.
 - `sm-bg-parallax`: a background image, with the row and text stationary. Supports Impreza background layers and CSS backgrounds; keeps gradients, positioning, fit and repeat.
@@ -195,3 +195,11 @@ Lenis must be enabled under **Scroll → Settings**. It applies site-wide, indep
 ## Independent module scope (0.7.5)
 
 **Atmosphere → Content** selections and exclusions apply only to atmosphere. **Scroll → Settings → Enable Lenis** enables page scrolling site-wide. **Parallax → Settings → Enable parallax** activates explicitly marked images, backgrounds and sections across the site. Sliders remain explicitly placed elements. No saved Atmosphere settings or choices are changed. Admin, feed, embed, REST, inline-builder and protected-page safeguards remain in place.
+
+## Element controls (0.8.0)
+
+WPBakery rows, columns and single-image elements have a **Moonstudio** tab. **Atmospheric loading** offers Default (page settings), Enable, or Disable. Enable opts the element and its images/backgrounds in even outside the Atmosphere selection or with the global atmosphere checkbox off. Element/ancestor and Media Library exclusions still take priority. The slider element also has the atmosphere control. Existing saved exclusions remain respected.
+
+For **Single Image** and Impreza **Image**, choose **Parallax → Image in clipped frame**, then **Parallax direction → Vertical / Horizontal**. Motion follows page scrolling; the fixed frame stays in document flow, with overscan based on the chosen axis. Parallax must be enabled in its own settings. Slider-managed images retain their own controller.
+
+The atmosphere runtime is available on public pages to discover element opt-ins in late-rendered templates and reusable blocks. It renders no automatic fields outside Atmosphere coverage unless an element explicitly opts in.

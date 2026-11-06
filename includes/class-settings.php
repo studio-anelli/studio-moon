@@ -138,7 +138,7 @@ final class Settings {
         echo '</div><div data-sm-panel="atmosphere/settings" hidden><h2>Atmosphere settings</h2><h3>Images and reveal</h3><p>Images reveal once after entering the viewport. Hold time and fade duration are separate. Reduced motion uses an immediate reveal.</p>'; self::table( 'sm_reveal' );
         echo '<h3>Appearance</h3><p>Adjust the image-derived colour field and its static grain.</p>'; self::table( 'sm_appearance' );
         echo '<h3>Media Library</h3><p>Prepare colour palettes once for existing images. New uploads are prepared automatically. Original image files are not modified.</p><button type="button" class="button" id="sm-prepare">Prepare existing images</button><p id="sm-prepare-status" role="status" aria-live="polite"></p><p>Use the Media Library checkbox to exclude an image everywhere. The CSS class <code>sm-no-atmosphere</code> excludes an element and its children.</p></div>';
-        echo '<div data-sm-panel="parallax/settings" hidden><h2>Parallax settings</h2><p>Applies to marked elements across the site, independently of Atmosphere selections and exclusions.</p><p>Enable the module, then choose a mode in the WPBakery element’s Extra tab. Rows stay in place; section mode moves their inner content. Disable native theme parallax on the same element.</p>'; self::table( 'sm_parallax' ); echo '</div>';
+        echo '<div data-sm-panel="parallax/settings" hidden><h2>Parallax settings</h2><p>Applies to marked elements across the site, independently of Atmosphere selections and exclusions.</p><p>Enable the module, then choose a mode in the WPBakery element’s Moonstudio tab. Rows stay in place; section mode moves their inner content. Disable native theme parallax on the same element.</p>'; self::table( 'sm_parallax' ); echo '</div>';
         echo '<div data-sm-panel="scroll/settings" hidden><h2>Scroll settings</h2><p>When enabled, Lenis applies across the site. Atmosphere selections and exclusions do not affect scrolling.</p><p>Lenis smooths wheel scrolling. Touch, reduced motion and nested scroll areas keep native scrolling. Lower smoothing values feel heavier.</p>'; self::table( 'sm_scroll' ); echo '</div>';
         echo '<div data-sm-panel="sliders/manage" hidden><h2>Sliders</h2><p>In WPBakery, add a <strong>Studio Moon Slider</strong> element. Select and reorder its images in Content, then use Layout and Playback to adjust it directly on the page. No separate slider or ID is required.</p><h3>Saved sliders (optional)</h3><p>Create reusable galleries with Media Library images or published portfolio projects. Each slider has its own Content, Layout and Playback controls in a native WordPress editor.</p><p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=sm_slider' ) ) . '">Add new slider</a> <a class="button" href="' . esc_url( admin_url( 'edit.php?post_type=sm_slider' ) ) . '">Manage sliders</a></p><h3>Layouts</h3><ul><li><strong>Filmstrip:</strong> multiple images across with drag, swipe and seamless looping.</li><li><strong>Cards:</strong> a large central card, visible neighbours and subtle depth.</li><li><strong>Columns:</strong> several vertical image streams moving in alternating directions.</li></ul><p>Choose column counts, proportions, gaps, corner radius, autoplay, scroll response and image drift per slider. Hover pause is optional; playback also pauses offscreen and on keyboard focus. Reduced motion keeps manual browsing.</p><h3>Embed</h3><p>The WPBakery element can optionally reference a saved slider ID. Or paste the slider’s <code>[studio_moon_slider id="123"]</code> shortcode into a Shortcode block or WPBakery Text Block. Sliders are placed explicitly and work independently of the Atmosphere content selection.</p></div>';
         submit_button(); echo '</form></div>';
@@ -173,24 +173,31 @@ final class Settings {
     }
     public static function builder_fields() {
         if ( ! function_exists( 'vc_add_param' ) ) { return; }
-        foreach ( array( 'vc_row', 'vc_row_inner', 'vc_column', 'vc_column_inner', 'vc_single_image' ) as $tag ) {
-            vc_add_param( $tag, array( 'type' => 'checkbox', 'heading' => 'Atmospheric loading', 'param_name' => 'sm_atmosphere_exclude', 'value' => array( 'Exclude this item and its images' => 'yes' ), 'group' => 'Extra', 'description' => 'Uses the page and global settings unless excluded.' ) );
-            $modes = array( 'None' => '', 'Section content' => 'section' );
-            if ( 'vc_single_image' === $tag ) { $modes = array( 'None' => '', 'Image in clipped frame' => 'image' ); }
-            else { $modes['Background image'] = 'bg'; }
-            vc_add_param( $tag, array( 'type' => 'dropdown', 'heading' => 'Studio Moon parallax', 'param_name' => 'sm_parallax', 'value' => $modes, 'group' => 'Extra', 'description' => 'Enable Parallax in Studio Moon settings. Applies to this element independently of Atmosphere content selection.' ) );
+        foreach ( array( 'vc_row', 'vc_row_inner', 'vc_column', 'vc_column_inner', 'vc_single_image', 'us_image', 'studio_moon_slider' ) as $tag ) {
+            vc_add_param( $tag, array( 'type' => 'dropdown', 'heading' => 'Atmospheric loading', 'param_name' => 'sm_atmosphere', 'value' => array( 'Default — use Atmosphere page settings' => '', 'Enable atmospheric loading' => 'on', 'Disable atmospheric loading' => 'off' ), 'group' => 'Moonstudio', 'description' => 'Enable applies to this element and its images, even outside the Atmosphere page selection. Explicit exclusions still take priority.' ) );
+            if ( 'studio_moon_slider' === $tag ) { continue; }
+            $image = in_array( $tag, array( 'vc_single_image', 'us_image' ), true );
+            $modes = $image ? array( 'None' => '', 'Image in clipped frame' => 'image' ) : array( 'None' => '', 'Section content' => 'section', 'Background image' => 'bg' );
+            vc_add_param( $tag, array( 'type' => 'dropdown', 'heading' => 'Parallax', 'param_name' => 'sm_parallax', 'value' => $modes, 'group' => 'Moonstudio', 'description' => 'Enable Parallax in Studio Moon settings. Independent of Atmosphere selection.' ) );
+            if ( $image ) { vc_add_param( $tag, array( 'type' => 'dropdown', 'heading' => 'Parallax direction', 'param_name' => 'sm_parallax_axis', 'value' => array( 'Vertical' => 'vertical', 'Horizontal' => 'horizontal' ), 'group' => 'Moonstudio', 'dependency' => array( 'element' => 'sm_parallax', 'value' => 'image' ), 'description' => 'Image motion follows page scrolling inside a fixed clipping frame.' ) ); }
         }
     }
     public static function builder_exclusion( $html, $tag, $attr ) {
         if ( ! is_string( $html ) ) { return $html; }
-        $exclude = isset( $attr['sm_atmosphere_exclude'] ) && 'yes' === $attr['sm_atmosphere_exclude'];
+        $atmosphere = isset( $attr['sm_atmosphere'] ) && in_array( $attr['sm_atmosphere'], array( 'on', 'off' ), true ) ? $attr['sm_atmosphere'] : '';
+        // Keep exclusions stored by older versions without retaining the old duplicate checkbox.
+        $exclude = 'off' === $atmosphere || ( ! $atmosphere && isset( $attr['sm_atmosphere_exclude'] ) && 'yes' === $attr['sm_atmosphere_exclude'] );
         $mode = isset( $attr['sm_parallax'] ) && in_array( $attr['sm_parallax'], array( 'image', 'bg', 'section' ), true ) ? $attr['sm_parallax'] : '';
-        if ( ! $exclude && ! $mode ) { return $html; }
+        if ( ! $exclude && ! $mode && ! $atmosphere ) { return $html; }
         $processor = new \WP_HTML_Tag_Processor( $html );
         while ( $processor->next_tag() ) {
             if ( in_array( $processor->get_tag(), array( 'STYLE', 'SCRIPT', 'LINK', 'META' ), true ) ) { continue; }
-            if ( $exclude ) { $processor->add_class( 'sm-no-atmosphere' ); }
-            if ( $mode ) { $processor->add_class( 'sm-' . $mode . '-parallax' ); } break;
+            if ( $exclude ) { $processor->add_class( 'sm-no-atmosphere' ); $processor->set_attribute( 'data-sm-atmosphere', 'off' ); }
+            elseif ( $atmosphere ) { $processor->set_attribute( 'data-sm-atmosphere', $atmosphere ); }
+            if ( $mode ) {
+                $processor->add_class( 'sm-' . $mode . '-parallax' );
+                if ( 'image' === $mode ) { $processor->set_attribute( 'data-sm-parallax-axis', isset( $attr['sm_parallax_axis'] ) && 'horizontal' === $attr['sm_parallax_axis'] ? 'horizontal' : 'vertical' ); }
+            } break;
         }
         return $processor->get_updated_html();
     }
