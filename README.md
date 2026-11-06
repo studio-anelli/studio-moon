@@ -203,3 +203,11 @@ WPBakery rows, columns and single-image elements have a **Moonstudio** tab. **At
 For **Single Image** and Impreza **Image**, choose **Parallax → Image in clipped frame**, then **Parallax direction → Vertical / Horizontal**. Motion follows page scrolling; the fixed frame stays in document flow, with overscan based on the chosen axis. Parallax must be enabled in its own settings. Slider-managed images retain their own controller.
 
 The atmosphere runtime is available on public pages to discover element opt-ins in late-rendered templates and reusable blocks. It renders no automatic fields outside Atmosphere coverage unless an element explicitly opts in.
+
+## Permanent homepage atmosphere (0.9.0)
+
+Edit the homepage hero row in WPBakery and open **Moonstudio → Atmosphere background → Permanent background**. Choose **Background palette images** (up to four project images), then set a fixed composition seed. Their prepared colours are blended into one persistent field. The photographs are not displayed by this option. Prepare existing images through Atmosphere settings if palettes are missing, then reload the page.
+
+Use **Background movement → Still** initially; optional Slow drift uses a 28-second GPU transform, pauses offscreen/in hidden tabs and respects reduced motion. **Text contrast** can lighten the field for dark typography or darken it for light typography, with 0–80% tint strength. Typography, row size and alignment remain native WPBakery settings. Existing content is not replaced or wrapped. This background is independent of image-loading reveal and Atmosphere page selection.
+
+The option is off by default and does not alter the homepage until enabled on its row. Private/protected/excluded image sources are not used. If no usable palette is available, the row’s native background remains visible.

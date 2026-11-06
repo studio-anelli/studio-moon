@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.8.0
+Stable tag: 0.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,11 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.9.0 =
+* Permanent atmospheric row background for homepage heroes, separate from loading effects.
+* Combine colours from up to four selected project images with stable seed, optional slow drift and text-contrast tint.
+* Native Moonstudio row controls; existing typography and row layout remain theme-controlled.
 
 = 0.8.0 =
 * Add a Moonstudio tab to WPBakery rows, columns and single-image elements, including Impreza images.

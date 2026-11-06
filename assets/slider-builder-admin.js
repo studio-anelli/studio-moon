@@ -14,6 +14,11 @@
     else if(visible&&row.hasAttribute('data-sm-conditional-hidden')){row.style.display=row.dataset.smConditionalHidden;row.removeAttribute('data-sm-conditional-hidden');}
    }
   }
+  for(const marker of document.querySelectorAll('.sm-hero-builder-marker')){
+   const panel=marker.closest('#vc_ui-panel-edit-element,.vc_ui-panel-window,.vc_edit_form_elements');if(!panel)continue;
+   const enabled=panel.querySelector('[name="sm_hero"]')?.value==='yes',tone=panel.querySelector('[name="sm_hero_contrast"]')?.value,row=panel.querySelector('[name="sm_hero_tint"]')?.closest('.vc_shortcode-param');
+   if(row){const visible=enabled&&['light','dark'].includes(tone);if(!visible&&!row.hasAttribute('data-sm-conditional-hidden')){row.dataset.smConditionalHidden=row.style.display;row.style.display='none';}else if(visible&&row.hasAttribute('data-sm-conditional-hidden')){row.style.display=row.dataset.smConditionalHidden;row.removeAttribute('data-sm-conditional-hidden');}}
+  }
  }
  function schedule(){if(!pending){pending=true;setTimeout(update,0);}}
  document.addEventListener('change',schedule);document.addEventListener('input',schedule);$(document).on('vcPanel.shown',schedule);

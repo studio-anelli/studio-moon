@@ -2,3 +2,16 @@
 .sm-atmosphere-canvas{position:absolute!important;display:block!important;pointer-events:none!important;user-select:none!important;margin:0!important;padding:0!important;border:0!important;max-width:none!important;max-height:none!important;box-shadow:none!important;z-index:1;opacity:1;transition:opacity .2s linear;}
 .sm-atmosphere-canvas[data-sm-reveal="snap"]{transition:none!important}
 @media(prefers-reduced-motion:reduce){.sm-atmosphere-canvas{transition:none!important}}
+
+/* Permanent row background: content and navigation retain their native theme styles. */
+.sm-hero-host { isolation:isolate; }
+.sm-hero-positioned { position:relative; }
+.sm-hero-layer { position:absolute; inset:0; z-index:0; pointer-events:none; overflow:clip; border-radius:inherit; }
+.sm-hero-field { position:absolute; inset:0; display:block; width:100%; height:100%; max-width:none; }
+.sm-hero-tint { position:absolute; inset:0; display:block; opacity:0; }
+.sm-hero-content { position:relative; z-index:1; }
+.sm-hero-stacked { z-index:1; }
+.sm-hero-drift .sm-hero-field { inset:-6%; width:112%; height:112%; animation:sm-hero-drift 28s ease-in-out infinite alternate; animation-play-state:paused; }
+.sm-hero-drift.sm-hero-playing .sm-hero-field { animation-play-state:running; }
+@keyframes sm-hero-drift { from { transform:translate3d(-2%,-1%,0); } to { transform:translate3d(2%,1%,0); } }
+@media(prefers-reduced-motion:reduce) { .sm-hero-drift .sm-hero-field { animation:none; transform:none; } }
