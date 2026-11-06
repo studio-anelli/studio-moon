@@ -99,12 +99,50 @@ final class Sliders {
     }
     public static function builder() {
         if ( ! function_exists( 'vc_map' ) ) { return; }
-        vc_map( array( 'name' => 'Studio Moon Slider', 'base' => 'studio_moon_slider', 'category' => 'Content', 'params' => array( array( 'type' => 'textfield', 'heading' => 'Slider ID', 'param_name' => 'id', 'description' => 'Create a slider under Studio Moon → Sliders, then enter its ID.' ) ) ) );
+        $defaults = self::defaults();
+        $params = array(
+            array( 'type' => 'textfield', 'heading' => 'Gallery label', 'param_name' => 'title', 'value' => 'Image gallery', 'group' => 'Content', 'description' => 'Accessible label; no visible heading is added.' ),
+            array( 'type' => 'dropdown', 'heading' => 'Source', 'param_name' => 'source', 'value' => array( 'Media Library images' => 'images', 'Portfolio / posts' => 'posts' ), 'std' => 'images', 'group' => 'Content' ),
+            array( 'type' => 'attach_images', 'heading' => 'Images', 'param_name' => 'ids', 'group' => 'Content', 'admin_label' => true, 'dependency' => array( 'element' => 'source', 'value' => 'images' ), 'description' => 'Choose multiple images, then drag their thumbnails to set the order.' ),
+        );
+        $types = array(); foreach ( Settings::post_types() as $type => $object ) { $types[$object->labels->name] = $type; }
+        $params[] = array( 'type' => 'dropdown', 'heading' => 'Post type', 'param_name' => 'post_type', 'value' => $types, 'std' => isset( Settings::post_types()['us_portfolio'] ) ? 'us_portfolio' : 'post', 'group' => 'Content', 'dependency' => array( 'element' => 'source', 'value' => 'posts' ) );
+        $params[] = array( 'type' => 'textfield', 'heading' => 'Number of projects', 'param_name' => 'limit', 'value' => 12, 'group' => 'Content', 'dependency' => array( 'element' => 'source', 'value' => 'posts' ), 'description' => '1–80 published items with featured images, newest first.' );
+        $params[] = array( 'type' => 'textfield', 'heading' => 'Saved slider ID (optional)', 'param_name' => 'id', 'group' => 'Content', 'description' => 'Leave empty to edit this slider directly here. Enter a published saved slider ID only to reuse it; its saved settings then take priority.' );
+        $dropdowns = array(
+            'layout' => array( 'Layout', 'Layout', array( 'Filmstrip — multiple images across' => 'filmstrip', 'Cards — centre image and visible neighbours' => 'cards', 'Columns — alternating vertical streams' => 'columns' ) ),
+            'ratio' => array( 'Image ratio', 'Layout', array( '4:3' => '4/3', '16:9' => '16/9', '3:2' => '3/2', 'Square' => '1/1', 'Portrait 3:4' => '3/4', 'Original proportions' => 'auto' ) ),
+            'fit' => array( 'Image fit', 'Layout', array( 'Cover' => 'cover', 'Contain' => 'contain' ) ),
+            'scroll_response' => array( 'Page scroll response', 'Playback', array( 'Off' => 'off', 'Gentle' => 'gentle', 'Dynamic acceleration' => 'dynamic' ) ),
+            'click' => array( 'Image click', 'Playback', array( 'No action' => 'none', 'Open full image' => 'lightbox', 'Open project (portfolio source)' => 'project' ) ),
+        );
+        foreach ( $dropdowns as $key => $field ) { $params[] = array( 'type' => 'dropdown', 'heading' => $field[0], 'param_name' => $key, 'group' => $field[1], 'value' => $field[2], 'std' => $defaults[$key], 'admin_label' => 'layout' === $key ); }
+        $numbers = array(
+            'columns' => array( 'Desktop columns', 'Layout', '1–6; Filmstrip and Columns layouts.' ),
+            'mobile_columns' => array( 'Mobile columns', 'Layout', '1–3; below 768px.' ),
+            'gap' => array( 'Gap', 'Layout', '0–80 px.' ), 'radius' => array( 'Corner radius', 'Layout', '0–100 px.' ),
+            'height' => array( 'Column wall height', 'Layout', '30–100 vh; Columns layout only.' ),
+            'speed' => array( 'Playback speed', 'Playback', '3–160 px per second.' ),
+            'smoothness' => array( 'Inertia', 'Playback', '0–95; higher values settle more slowly.' ),
+            'scroll_strength' => array( 'Scroll influence', 'Playback', '0–150%; applies to Gentle or Dynamic page scroll response.' ),
+        );
+        foreach ( $numbers as $key => $field ) { $params[] = array( 'type' => 'textfield', 'heading' => $field[0], 'param_name' => $key, 'group' => $field[1], 'value' => $defaults[$key], 'description' => $field[2] ); }
+        foreach ( array( 'captions' => 'Show captions / project titles', 'autoplay' => 'Continuous playback', 'loop' => 'Seamless looping', 'pause_hover' => 'Pause on hover', 'drag' => 'Mouse drag / touch swipe', 'navigation' => 'Previous / next buttons', 'drift' => 'Subtle image drift' ) as $key => $label ) {
+            $params[] = array( 'type' => 'dropdown', 'heading' => $label, 'param_name' => $key, 'group' => 'captions' === $key ? 'Layout' : 'Playback', 'value' => array( 'No' => '0', 'Yes' => '1' ), 'std' => (string) $defaults[$key] );
+        }
+        vc_map( array( 'name' => 'Studio Moon Slider', 'base' => 'studio_moon_slider', 'category' => 'Content', 'description' => 'Images, cards or a moving column wall', 'params' => $params ) );
     }
     public static function shortcode( $atts ) {
-        $a = shortcode_atts( array( 'id' => 0 ), $atts, 'studio_moon_slider' ); $id = absint( $a['id'] );
-        if ( ! $id || self::TYPE !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) { return ''; }
-        $s = self::settings( $id ); $items = array();
+        $defaults = self::defaults(); if ( ! post_type_exists( $defaults['post_type'] ) ) { $defaults['post_type'] = 'post'; }
+        $a = shortcode_atts( array_merge( $defaults, array( 'id' => 0, 'title' => 'Image gallery' ) ), $atts, 'studio_moon_slider' ); $id = absint( $a['id'] );
+        if ( $id ) {
+            if ( self::TYPE !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) { return ''; }
+            $s = self::settings( $id ); $title = get_the_title( $id ) ?: 'Image gallery';
+        } else {
+            foreach ( array( 'autoplay', 'loop', 'pause_hover', 'drag', 'captions', 'navigation', 'drift' ) as $key ) { $a[$key] = is_scalar( $a[$key] ) && in_array( strtolower( (string) $a[$key] ), array( '1', 'true', 'yes', 'on' ), true ) ? 1 : 0; }
+            $s = self::sanitize( $a ); $title = is_scalar( $a['title'] ) ? sanitize_text_field( (string) $a['title'] ) : 'Image gallery';
+        }
+        $items = array();
         if ( 'posts' === $s['source'] ) {
             $type = get_post_type_object( $s['post_type'] ); if ( ! $type || ! $type->public ) { return ''; }
             $query = new \WP_Query( array( 'post_type' => $s['post_type'], 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => $s['limit'], 'no_found_rows' => true, 'meta_key' => '_thumbnail_id', 'orderby' => 'date', 'order' => 'DESC' ) );
@@ -127,6 +165,6 @@ final class Sliders {
         $controls = '';
         if ( $s['navigation'] ) { $controls .= '<button type="button" data-sm-prev aria-label="Previous images">←</button><button type="button" data-sm-next aria-label="Next images">→</button>'; }
         if ( $s['autoplay'] || 'off' !== $s['scroll_response'] ) { $controls .= '<button type="button" data-sm-pause aria-pressed="false">Pause motion</button>'; }
-        return '<section id="' . esc_attr( $uid ) . '" class="sm-slider sm-slider--' . esc_attr( $s['layout'] ) . '" aria-roledescription="carousel" aria-label="' . esc_attr( get_the_title( $id ) ?: 'Image gallery' ) . '" data-sm-slider="' . esc_attr( wp_json_encode( $options ) ) . '" style="' . esc_attr( $style ) . '"><div class="sm-gallery-wall"><div class="sm-gallery-viewport" tabindex="0" aria-label="Gallery images"><ul class="sm-gallery-list">' . $slides . '</ul></div></div>' . ( $controls ? '<div class="sm-gallery-controls" hidden>' . $controls . '</div>' : '' ) . '<span class="screen-reader-text" data-sm-gallery-status aria-live="polite"></span></section>';
+        return '<section id="' . esc_attr( $uid ) . '" class="sm-slider sm-slider--' . esc_attr( $s['layout'] ) . '" aria-roledescription="carousel" aria-label="' . esc_attr( $title ?: 'Image gallery' ) . '" data-sm-slider="' . esc_attr( wp_json_encode( $options ) ) . '" style="' . esc_attr( $style ) . '"><div class="sm-gallery-wall"><div class="sm-gallery-viewport" tabindex="0" aria-label="Gallery images"><ul class="sm-gallery-list">' . $slides . '</ul></div></div>' . ( $controls ? '<div class="sm-gallery-controls" hidden>' . $controls . '</div>' : '' ) . '<span class="screen-reader-text" data-sm-gallery-status aria-live="polite"></span></section>';
     }
 }
