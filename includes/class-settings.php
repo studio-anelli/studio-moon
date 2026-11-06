@@ -37,7 +37,11 @@ final class Settings {
         $out['seed'] = max( 1, min( 99999, isset( $value['seed'] ) ? (int) $value['seed'] : 3 ) );
         return $out;
     }
-    public static function menu() { add_menu_page( 'Studio Moon', 'Studio Moon', 'manage_options', 'studio-moon', array( __CLASS__, 'page' ), 'dashicons-format-image', 59 ); }
+    public static function menu() {
+        add_menu_page( 'Studio Moon', 'Studio Moon', 'manage_options', 'studio-moon', array( __CLASS__, 'page' ), 'dashicons-format-image', 59 );
+        // CPT submenus can be registered before the parent menu; do not rely on WP's implicit parent link.
+        add_submenu_page( 'studio-moon', 'Studio Moon settings', 'Settings', 'manage_options', 'studio-moon', array( __CLASS__, 'page' ), 0 );
+    }
     public static function legacy_redirect() {
         global $pagenow;
         if ( 'options-general.php' === $pagenow && isset( $_GET['page'] ) && 'studio-moon' === $_GET['page'] && current_user_can( 'manage_options' ) ) { wp_safe_redirect( admin_url( 'admin.php?page=studio-moon' ) ); exit; }
