@@ -13,7 +13,7 @@
   const get=key=>document.getElementById('sm-slider-'+key),on=key=>!!get(key)?.checked,layout=get('layout')?.value;
   const show=(key,visible)=>{const row=get(key)?.closest('tr');if(row)row.hidden=!visible;};
   for(const key of ['columns','mobile_columns'])show(key,layout!=='cards');show('height',layout==='columns');show('wall_width',layout==='columns');show('depth',layout==='cards');show('fit',get('ratio')?.value!=='auto');
-  show('speed',on('autoplay'));show('scroll_strength',get('scroll_response')?.value!=='off');
+  show('image_parallax_amount',get('image_parallax')?.value!=='off');show('speed',on('autoplay'));show('scroll_strength',get('scroll_response')?.value!=='off');
   show('smoothness',on('autoplay')||get('scroll_response')?.value!=='off');show('pause_hover',on('autoplay')||get('scroll_response')?.value!=='off');
   for(const key of ['easing','transition_duration'])show(key,on('navigation')||on('drag'));
  }

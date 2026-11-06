@@ -12,11 +12,17 @@ function prepare(el){
  let target,targets,frame=el;
  if(mode==='image'){
   if(el.querySelector('[data-sm-slider]'))return;
-  const img=el.matches('img')?el:el.querySelector('img');if(!img||img.closest('.sm-motion-frame'))return;
+  const img=el.matches('img')?el:el.querySelector('img');if(!img||img.closest('.sm-motion-image'))return;
   const media=img.closest('picture')||img, parent=media.parentElement;if(!parent)return;
   // Keep the image and its atmospheric canvas in one moving coordinate system.
-  frame=document.createElement('span');frame.className='sm-motion-frame';const radius=getComputedStyle(img).borderRadius;if(radius&&radius!=='0px')frame.style.borderRadius=radius;target=document.createElement('span');target.className='sm-motion-image';
-  parent.insertBefore(frame,media);frame.append(target);target.append(media);
+  const fixed=!!el.closest('.w-image.has_aspect_ratio,.w-image.has_ratio,.w-image.has_height');
+  target=document.createElement('span');target.className='sm-motion-image';
+  if(fixed){
+   frame=parent;frame.classList.add('sm-motion-frame');if(getComputedStyle(parent).position==='static')frame.classList.add('sm-motion-positioned');target.classList.add('sm-motion-fill');parent.insertBefore(target,media);target.append(media);
+  }else{
+   frame=document.createElement('span');frame.className='sm-motion-frame';const radius=getComputedStyle(img).borderRadius;if(radius&&radius!=='0px')frame.style.borderRadius=radius;
+   parent.insertBefore(frame,media);frame.append(target);target.append(media);
+  }
  }else if(mode==='section'){
   targets=Array.from(el.children).filter(c=>c.matches('.l-section-h,.vc_column-inner,.vc_row,.wpb_wrapper,.vc_column_container,.wpb_column'));target=targets[0];
   if(!target)return; // Never translate the row or guess which content to move.
@@ -49,7 +55,7 @@ function tick(now){
   const easing=el.dataset.smEasing||cfg.parallax_easing,alpha=easing==='direct'?1:1-Math.pow(1-(easing==='cinematic'?.085:.2),delta/16.67);
   if(!s.initialized){s.y=goal;s.initialized=true;}else s.y+= (goal-s.y)*alpha;if(Math.abs(goal-s.y)<.05)s.y=goal;else settling=true;
   s.targets.forEach(t=>{t.style.translate=s.axis==='x'?s.y.toFixed(3)+'px 0':'0 '+s.y.toFixed(3)+'px';});
-  if(s.mode==='image')s.target.style.scale=String(1+(travel+2)/Math.max(1,s.axis==='x'?r.width:r.height));
+  if(s.mode==='image')s.target.style.scale=String(travel>0?1+(travel+2)/Math.max(1,s.axis==='x'?r.width:r.height):1);
   if(s.mode==='background'){
    // Enough extra image area for the full travel even when overscan is zero.
    const pad=Math.max(travel/2+1,r.height*number(cfg.background_overscan,8,0,30)/100/2);
@@ -83,7 +89,7 @@ function start(){
  addEventListener('scroll',schedule,{passive:true});addEventListener('resize',()=>{lenis?.resize();schedule();},{passive:true});
  reduced.addEventListener('change',preference);
  addEventListener('pagehide',()=>{lenis?.stop();});addEventListener('pageshow',()=>{lenis?.start();lenis?.resize();schedule();});
- window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.8.0',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
+ window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.9.1',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

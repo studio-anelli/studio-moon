@@ -25,7 +25,9 @@
 .sm-slider.sm-gallery-draggable .sm-gallery-viewport { cursor:grab; }
 .sm-slider.sm-gallery-dragging .sm-gallery-viewport { cursor:grabbing; }
 .sm-slider.sm-gallery-dragging { user-select:none; }
-.sm-slider .sm-slide-media[data-sm-drift] { translate:var(--sm-slide-drift,0px) 0; scale:1.045; }
+/* Move image pixels and their loading overlay together inside a stationary frame. */
+.sm-slider .sm-slide-media[data-sm-image-parallax] > img,
+.sm-slider .sm-slide-media[data-sm-image-parallax] > .sm-atmosphere-canvas { translate:var(--sm-image-x,0px) var(--sm-image-y,0px); scale:var(--sm-image-scale,1); transform-origin:center; }
 /* Drift stays inside the outer image frame, including its atmospheric canvas. */
 .sm-slider .sm-slide-link, .sm-slider .sm-slide figure { overflow:clip; }
 .sm-gallery-lightbox { border:0; padding:24px; max-width:94vw; max-height:94svh; color:#fff; background:#111; }
@@ -66,3 +68,8 @@
 
 .sm-slider .sm-gallery-wall { border-radius:var(--sm-gallery-canvas-radius,0px); overflow:clip; }
 .sm-slider--cards .sm-slide-media { border-radius:var(--sm-card-radius,var(--sm-gallery-radius)); }
+
+@media(prefers-reduced-motion:reduce) {
+ .sm-slider .sm-slide-media[data-sm-image-parallax] > img,
+ .sm-slider .sm-slide-media[data-sm-image-parallax] > .sm-atmosphere-canvas { translate:none !important; scale:1 !important; }
+}

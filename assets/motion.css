@@ -8,3 +8,7 @@
 @media (prefers-reduced-motion:reduce) {
  .sm-motion-target { translate:none !important; scale:none !important; will-change:auto; }
 }
+
+.sm-motion-positioned { position:relative; }
+.sm-motion-fill { position:absolute; inset:0; width:100%; height:100%; }
+.sm-motion-fill > img, .sm-motion-fill > picture { width:100%; height:100%; object-fit:cover; }

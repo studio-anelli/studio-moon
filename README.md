@@ -211,3 +211,9 @@ Edit the homepage hero row in WPBakery and open **Moonstudio → Atmosphere back
 Use **Background movement → Still** initially; optional Slow drift uses a 28-second GPU transform, pauses offscreen/in hidden tabs and respects reduced motion. **Text contrast** can lighten the field for dark typography or darken it for light typography, with 0–80% tint strength. Typography, row size and alignment remain native WPBakery settings. Existing content is not replaced or wrapped. This background is independent of image-loading reveal and Atmosphere page selection.
 
 The option is off by default and does not alter the homepage until enabled on its row. Private/protected/excluded image sources are not used. If no usable palette is available, the row’s native background remains visible.
+
+### Image parallax controls (0.9.1)
+
+Impreza fixed-aspect Image elements retain their existing link/image frame rather than inserting an auto-height clipping wrapper. Single-image **Moonstudio → Parallax travel** overrides the global image travel (0–150px); leave blank to inherit. Horizontal motion follows vertical page scrolling, so its visible range depends on viewport travel.
+
+All slider layouts now have **Playback → Image parallax → Off / Horizontal / Vertical**, plus **Image parallax amount** (0–60px maximum offset, default 16px). This is driven by each slide’s position in the slider and works independently of the global Parallax switch. The image pixels and atmospheric loading overlay share the transform; the frame, corners, captions and links remain fixed. Amount is hidden when Off. Old `drift="1"` settings retain horizontal motion at their prior 6px amplitude.
