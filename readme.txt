@@ -3,7 +3,7 @@ Contributors: anelli-studio
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.2
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,14 @@ See README.md for installation, scope, exclusions and validation details.
 Upload and activate the ZIP. Open Studio Moon in the WordPress sidebar, prepare existing images, and choose individual pages, post types or archives.
 
 == Changelog ==
+
+= 0.5.0 =
+* Native reusable slider editor and Sliders main tab.
+* Filmstrip, centre-card gallery and alternating vertical column layouts.
+* Media Library or published portfolio/post sources, responsive column counts and image proportions.
+* Seamless looping, inertial drag, swipe, scroll acceleration, optional image drift and lightbox.
+* Pause controls, offscreen suspension, reduced-motion manual browsing and WPBakery embedding.
+
 
 = 0.4.2 =
 * Replace radial atmosphere blobs with broad, softly blended colour meshes.

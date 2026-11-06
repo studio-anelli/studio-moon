@@ -121,3 +121,21 @@ Native WordPress main tabs: **Atmosphere**, **Parallax**, **Scroll**. Atmosphere
 ### Atmosphere fields (0.4.2)
 
 Broad, smoothly interpolated colour meshes replace radial blobs, avoiding central star shapes. Palette colours, blend balance, gentle curvature and orientation vary deterministically with the composition seed and image key. Softness, colour separation and fine grain controls remain available.
+
+## Sliders (0.5.0)
+
+Open **Studio Moon → Sliders → Add new slider**. A native WordPress editor provides three metaboxes: Content, Layout, Playback and interaction. Publish the slider and embed its shortcode `[studio_moon_slider id="123"]` in a Shortcode block or WPBakery Text Block, or use the **Studio Moon Slider** WPBakery element.
+
+| Layout | Behaviour |
+| --- | --- |
+| Filmstrip | Multiple images across; native horizontal swipe and inertial mouse drag. |
+| Cards | One prominent central card with visible, subtly receding neighbours; manual dragging snaps to a card. |
+| Columns | Independent vertical image streams with alternating travel directions; desktop and mobile column counts. |
+
+Sources: ordered Media Library images, or the latest published items of a public post type, including Impreza portfolios. Portfolio items use featured images and can link to their projects. Private/password-protected items and media belonging to private parents are excluded. Sliders are explicitly placed and do not depend on Atmosphere’s page targeting.
+
+Per-slider controls include desktop/mobile columns, image ratio (including natural proportions), cover/contain fit, gap, radius, wall height, captions, looping, continuous autoplay speed, inertia, drag, hover pause, optional page-scroll influence, image drift, previous/next buttons and full-image lightbox. The editor uses the native media picker, sortable image list and keyboard-accessible Earlier/Later controls. No custom admin branding or styles.
+
+Autoplay is off by default. Continuous motion includes a pause button, pauses offscreen/in hidden tabs/on keyboard focus and respects reduced motion. Vertical column touch gestures scroll the page; use the buttons, arrow keys or mouse drag to browse a column. Horizontal galleries retain native swipe. Lightbox uses the native dialog focus trap and Escape to close; image links work without JavaScript. Without JavaScript galleries remain readable, scrollable content. Gallery assets are bundled locally; the runtime script only loads when a slider renders.
+
+Validation: WordPress/PHP integration covers published/draft visibility, unique instance IDs, image captions/alt text, portfolio selection, bounded settings, nonce/capability checks and native editor rendering. DOM-based behavioural tests cover counter-motion, continuous looping, pause/manual navigation, offscreen suspension, reduced motion and responsive rebuilds. Final appearance should also be checked in the active theme, particularly mobile image proportions and gaps.
