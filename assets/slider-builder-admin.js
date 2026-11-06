@@ -18,6 +18,7 @@
   for(const marker of document.querySelectorAll('.sm-hero-builder-marker')){
    const panel=marker.closest('#vc_ui-panel-edit-element,.vc_ui-panel-window,.vc_edit_form_elements');if(!panel)continue;
    const enabled=panel.querySelector('[name="sm_hero"]')?.value==='yes',tone=panel.querySelector('[name="sm_hero_contrast"]')?.value,row=panel.querySelector('[name="sm_hero_tint"]')?.closest('.vc_shortcode-param');
+   for(const key of ['sm_hero_hold','sm_hero_fade']){const target=panel.querySelector('[name="'+key+'"]')?.closest('.vc_shortcode-param');if(!target)continue;const visible=enabled&&panel.querySelector('[name="sm_hero_sequence"]')?.value==='cycle';if(!visible&&!target.hasAttribute('data-sm-conditional-hidden')){target.dataset.smConditionalHidden=target.style.display;target.style.display='none';}else if(visible&&target.hasAttribute('data-sm-conditional-hidden')){target.style.display=target.dataset.smConditionalHidden;target.removeAttribute('data-sm-conditional-hidden');}}
    if(row){const visible=enabled&&['light','dark'].includes(tone);if(!visible&&!row.hasAttribute('data-sm-conditional-hidden')){row.dataset.smConditionalHidden=row.style.display;row.style.display='none';}else if(visible&&row.hasAttribute('data-sm-conditional-hidden')){row.style.display=row.dataset.smConditionalHidden;row.removeAttribute('data-sm-conditional-hidden');}}
   }
  }

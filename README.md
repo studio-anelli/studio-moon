@@ -221,3 +221,9 @@ All slider layouts now have **Playback → Image parallax → Off / Horizontal /
 ### Filmstrip wall height (0.9.2)
 
 In **Layout → Filmstrip sizing**, choose **Wall height** to set the image area's height with normal Cover/Contain fit, or **Fit images to wall height — no crop** to give all images the same height and natural, variable widths. **Wall height** uses 30–100vh; captions sit below the images. The no-crop mode hides ratio/column/parallax controls and skips image parallax zoom so the complete photograph remains visible. Settings are preserved when changing modes. Existing filmstrips keep **By columns** sizing until changed.
+
+## Hero resolution and sequence (0.10.0)
+
+Permanent backgrounds render at up to 2× device density, capped at 3840px wide and six million pixels. Fine grain uses a native-resolution tile instead of upscaling the loading placeholder's coarse texture. **Moonstudio → Background grain** is independent of loading grain, default 12%.
+
+Choose **Background sequence → Slow crossfade between image atmospheres** to cycle the separate fields of the selected images. The default **Hold per atmosphere** is 8 seconds, followed by a **Crossfade duration** of 6 seconds. Combined palette mode remains available. At least two usable source palettes are required to cycle. Fields are cached/prepared between fades; the fade only blends two canvases. Offscreen/hidden/reduced-motion states pause the sequence. The heading is unchanged and stays above both fields and the contrast tint.
