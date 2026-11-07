@@ -27,7 +27,7 @@
 .sm-slider.sm-gallery-dragging { user-select:none; }
 /* Move image pixels and their loading overlay together inside a stationary frame. */
 .sm-slider .sm-slide-media[data-sm-image-parallax] > img,
-.sm-slider .sm-slide-media[data-sm-image-parallax] > .sm-atmosphere-canvas { translate:var(--sm-image-x,0px) var(--sm-image-y,0px); scale:var(--sm-image-scale,1); transform-origin:center; }
+.sm-slider .sm-slide-media[data-sm-image-parallax] > .sm-atmosphere-canvas { transform:translate3d(var(--sm-image-x,0px),var(--sm-image-y,0px),0) scale(var(--sm-image-scale,1)); transform-origin:center; transition:none; }
 /* Drift stays inside the outer image frame, including its atmospheric canvas. */
 .sm-slider .sm-slide-link, .sm-slider .sm-slide figure { overflow:clip; }
 .sm-gallery-lightbox { border:0; padding:24px; max-width:94vw; max-height:94svh; color:#fff; background:#111; }
@@ -71,7 +71,7 @@
 
 @media(prefers-reduced-motion:reduce) {
  .sm-slider .sm-slide-media[data-sm-image-parallax] > img,
- .sm-slider .sm-slide-media[data-sm-image-parallax] > .sm-atmosphere-canvas { translate:none !important; scale:1 !important; }
+ .sm-slider .sm-slide-media[data-sm-image-parallax] > .sm-atmosphere-canvas { transform:none !important; translate:none !important; scale:1 !important; }
 }
 
 /* Filmstrip wall sizing: natural widths follow each image's actual aspect ratio. */

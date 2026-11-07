@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const cfg=window.SMMotionConfig||{}, reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const states=new Map();let lenis=null, raf=0, last=0, reason='Disabled', observer;
+const states=new Map();let lenis=null, raf=0, last=0, reason='Disabled', observer, smoothRaf=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function number(v,f,a,b){return Number.isFinite(Number(v))?clamp(Number(v),a,b):f;}
 function blocked(el){return !!el.closest('.sm-no-parallax,[data-sm-slider],header,#wpadminbar,.vc_editor,.vc_inline,[data-vc-full-width-init="false"]');}
@@ -67,14 +67,16 @@ function tick(now){
 }
 function schedule(){if(!raf&&!reduced.matches)raf=requestAnimationFrame(tick);}
 function smooth(){
+ cancelAnimationFrame(smoothRaf);smoothRaf=0;
  if(lenis){lenis.destroy();if(window.__studioMoonLenis===lenis)delete window.__studioMoonLenis;if(window.lenis===lenis)delete window.lenis;lenis=null;}
  if(!cfg.scroll_enabled){reason='Disabled';return;}
  if(reduced.matches){reason='Native scrolling: reduced motion preference';return;}
  if(window.lenis||window.__durfLenis||document.documentElement.classList.contains('lenis')){reason='Existing smooth scrolling';return;}
  if(typeof window.Lenis!=='function'){reason='Lenis unavailable; native scrolling';return;}
  try{
-  lenis=new window.Lenis({lerp:number(cfg.scroll_smoothing,10,4,22)/100,wheelMultiplier:number(cfg.scroll_wheel,85,50,140)/100,smoothWheel:true,syncTouch:false,autoRaf:true,allowNestedScroll:true,anchors:true,prevent:node=>!!node.closest?.('[data-lenis-prevent],.sm-no-smooth,.modal,[role="dialog"],#wpadminbar')});
+  lenis=new window.Lenis({lerp:number(cfg.scroll_smoothing,10,4,22)/100,wheelMultiplier:number(cfg.scroll_wheel,85,50,140)/100,smoothWheel:true,syncTouch:false,autoRaf:false,allowNestedScroll:true,anchors:true,prevent:node=>!!node.closest?.('[data-lenis-prevent],.sm-no-smooth,.modal,[role="dialog"],#wpadminbar')});
   window.__studioMoonLenis=lenis;window.lenis=lenis;lenis.on('scroll',schedule);reason='Active';
+  const instance=lenis;function frame(time){if(lenis!==instance)return;instance.raf(time);smoothRaf=requestAnimationFrame(frame);}smoothRaf=requestAnimationFrame(frame);
  }catch(e){reason='Lenis unavailable; native scrolling';}
 }
 function preference(){
@@ -89,7 +91,7 @@ function start(){
  addEventListener('scroll',schedule,{passive:true});addEventListener('resize',()=>{lenis?.resize();schedule();},{passive:true});
  reduced.addEventListener('change',preference);
  addEventListener('pagehide',()=>{lenis?.stop();});addEventListener('pageshow',()=>{lenis?.start();lenis?.resize();schedule();});
- window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.9.1',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
+ window.StudioMoonMotion={refresh:()=>{scan();lenis?.resize();schedule();},diagnostics:()=>({version:'0.10.6',smoothScroll:!!lenis,reason,parallax:states.size,reducedMotion:reduced.matches})};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

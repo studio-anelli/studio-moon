@@ -17,7 +17,7 @@ function initialize(root){
  const isReduced=()=>reduced.matches;
  const autoplay=()=>!!cfg.autoplay&&!isReduced(),scrollDriven=()=>cfg.scroll_response!=='off'&&!isReduced();
  const position=c=>vertical?c.view.scrollTop:c.view.scrollLeft;
- const write=(c,v)=>{if(vertical)c.view.scrollTop=v;else c.view.scrollLeft=v;c.expected=position(c);};
+ const write=(c,v)=>{if(vertical)c.view.scrollTop=v;else c.view.scrollLeft=v;c.expected=position(c);c.rendered=c.expected;};
  const offset=el=>vertical?el.offsetTop:el.offsetLeft;
  const extent=el=>vertical?el.offsetHeight:el.offsetWidth;
  const size=c=>vertical?c.view.clientHeight:c.view.clientWidth;
@@ -30,7 +30,7 @@ function initialize(root){
  function decorate(c){
   if(isReduced()||!c.geometry)return;
   // All geometry is captured at layout time; no read/write/read layout loop in animation.
-  const span=c.viewportSize||1,centre=c.current+span/2-c.padding;
+  const span=c.viewportSize||1,centre=(c.rendered??c.current)+span/2-c.padding;
   if(cfg.layout==='cards'||cfg.image_parallax!=='off')for(const g of c.geometry){
    const item=g.item,delta=clamp((g.start+g.length/2-centre)/span,-1.5,1.5);
    if(Math.abs(delta)>1.4)continue;
@@ -49,7 +49,7 @@ function initialize(root){
     const x=cfg.image_parallax==='horizontal',amount=cfg.image_parallax_amount,value=clamp(delta*.35+pageParallax,-1,1)*amount*(Number(cfg.image_parallax_invert)===1?-1:1);
     g.media.dataset.smImageParallax=cfg.image_parallax;
     setStyle(g.media,'--sm-image-x',x?value.toFixed(2)+'px':'0px');setStyle(g.media,'--sm-image-y',x?'0px':value.toFixed(2)+'px');
-    setStyle(g.media,'--sm-image-scale',String(amount>0?1+2*(amount+1)/Math.max(1,x?g.width:g.height):1));
+    setStyle(g.media,'--sm-image-scale',String(amount>0?Math.max(1.06,1+2*(amount+1)/Math.max(1,x?g.width:g.height)):1));
    }
   }
  }
@@ -65,7 +65,7 @@ function initialize(root){
   if(looping(c)){
    // Multiple copies cover viewports wider/taller than one group of originals.
    const rawPeriod=Math.max(1,offset(c.items[c.items.length-1])+extent(c.items[c.items.length-1])-offset(c.items[0])+(parseFloat(getComputedStyle(c.list).gap)||0));
-   const repeats=Math.min(8,Math.max(1,Math.ceil(size(c)/rawPeriod)+1));
+   const repeats=Math.min(8,Math.max(1,Math.ceil(size(c)/rawPeriod)));
    const before=document.createDocumentFragment(),after=document.createDocumentFragment();
    for(let n=0;n<repeats;n++)for(const item of c.items){before.append(clone(item));after.append(clone(item));}
    c.list.prepend(before);c.list.append(after);c.base=offset(c.items[0]);
@@ -112,7 +112,7 @@ function initialize(root){
  function allowed(){return !channels.some(c=>c.touching)&&visible&&!document.hidden&&!paused&&!hover&&!focused&&!drag&&!lightbox;}
  function tick(now){
   raf=0;if(!root.isConnected){destroy();return;}
-  const dt=last?Math.min(.05,(now-last)/1000):1/60;last=now;let settling=false;
+  const dt=last?Math.min(.05,(now-last)/1000):0;last=now;let settling=false;
   const moving=allowed()&&!isReduced();
   if(!isReduced()&&cfg.image_parallax!=='off'){
    pageParallax+=(pageParallaxTarget-pageParallax)*(1-Math.exp(-dt*12));
