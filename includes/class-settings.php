@@ -5,10 +5,11 @@ final class Settings {
     const OPTION = 'sm_atmosphere_settings';
     const META = '_sm_atmosphere_mode';
     public static function defaults() {
-        return array( 'enabled' => 0, 'images' => 1, 'backgrounds' => 1, 'reveal' => 'fade', 'trigger' => 'viewport', 'grain' => 35, 'softness' => 65, 'separation' => 70, 'seed' => 3, 'duration' => 0.2, 'hold' => 1, 'scope' => 'all', 'post_types' => array(), 'archives' => array(), 'include_ids' => array(), 'exclude_ids' => array(), 'targeting_version' => 3, 'scroll_enabled' => 0, 'scroll_smoothing' => 10, 'scroll_wheel' => 85, 'parallax_enabled' => 0, 'image_parallax' => 35, 'background_parallax' => 45, 'section_parallax' => 20, 'background_overscan' => 8, 'parallax_easing' => 'soft' );
+        return array( 'font_emoji_glyphs' => 0, 'enabled' => 0, 'images' => 1, 'backgrounds' => 1, 'reveal' => 'fade', 'trigger' => 'viewport', 'grain' => 35, 'softness' => 65, 'separation' => 70, 'seed' => 3, 'duration' => 0.2, 'hold' => 1, 'scope' => 'all', 'post_types' => array(), 'archives' => array(), 'include_ids' => array(), 'exclude_ids' => array(), 'targeting_version' => 3, 'scroll_enabled' => 0, 'scroll_smoothing' => 10, 'scroll_wheel' => 85, 'parallax_enabled' => 0, 'image_parallax' => 35, 'background_parallax' => 45, 'section_parallax' => 20, 'background_overscan' => 8, 'parallax_easing' => 'soft' );
     }
     public static function get() { return wp_parse_args( (array) get_option( self::OPTION, array() ), self::defaults() ); }
     public static function boot() {
+        add_action( 'init', array( __CLASS__, 'configure_emoji' ) );
         add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
         add_action( 'admin_init', array( __CLASS__, 'register' ) );
         add_action( 'init', array( __CLASS__, 'migrate' ), 30 );
@@ -20,9 +21,31 @@ final class Settings {
         add_filter( 'do_shortcode_tag', array( __CLASS__, 'builder_exclusion' ), 10, 3 );
         add_filter( 'plugin_action_links_' . plugin_basename( dirname( __DIR__ ) . '/studio-moon.php' ), array( __CLASS__, 'plugin_link' ) );
     }
+    public static function configure_emoji() {
+        if ( empty( self::get()['font_emoji_glyphs'] ) ) {
+            return;
+        }
+
+        remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+        remove_action( 'embed_head', 'print_emoji_detection_script' );
+        remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
+        remove_action( 'wp_print_styles', 'print_emoji_styles' );
+        remove_action( 'admin_print_styles', 'print_emoji_styles' );
+        remove_action( 'wp_enqueue_scripts', 'wp_enqueue_emoji_styles' );
+        remove_action( 'admin_enqueue_scripts', 'wp_enqueue_emoji_styles' );
+        remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
+        remove_filter( 'comment_text_rss', 'wp_staticize_emoji' );
+        remove_filter( 'wp_mail', 'wp_staticize_emoji_for_email' );
+        add_filter( 'tiny_mce_plugins', array( __CLASS__, 'remove_tinymce_emoji' ) );
+    }
+
+    public static function remove_tinymce_emoji( $plugins ) {
+        return array_values( array_diff( (array) $plugins, array( 'wpemoji' ) ) );
+    }
+
     public static function sanitize( $value ) {
         $value = is_array( $value ) ? $value : array(); $out = self::defaults();
-        foreach ( array( 'enabled', 'images', 'backgrounds', 'scroll_enabled', 'parallax_enabled' ) as $key ) { $out[$key] = empty( $value[$key] ) ? 0 : 1; }
+        foreach ( array( 'enabled', 'images', 'backgrounds', 'scroll_enabled', 'parallax_enabled', 'font_emoji_glyphs' ) as $key ) { $out[$key] = empty( $value[$key] ) ? 0 : 1; }
         foreach ( array( 'scroll_smoothing' => array( 4, 22 ), 'scroll_wheel' => array( 50, 140 ), 'image_parallax' => array( 0, 150 ), 'background_parallax' => array( 0, 150 ), 'section_parallax' => array( 0, 80 ), 'background_overscan' => array( 0, 30 ) ) as $key => $range ) { $out[$key] = max( $range[0], min( $range[1], isset( $value[$key] ) && is_numeric( $value[$key] ) ? (int) $value[$key] : $out[$key] ) ); }
         $out['parallax_easing'] = isset( $value['parallax_easing'] ) && in_array( $value['parallax_easing'], array( 'direct', 'soft', 'cinematic' ), true ) ? $value['parallax_easing'] : 'soft';
         $out['trigger'] = 'viewport';
@@ -74,7 +97,7 @@ final class Settings {
             'sm_reveal' => array( 'enabled' => 'Enable atmosphere', 'images' => 'Content images', 'backgrounds' => 'Background images', 'hold' => 'Hold before reveal', 'reveal' => 'Reveal', 'duration' => 'Fade duration' ),
             'sm_scroll' => array( 'scroll_enabled' => 'Enable Lenis', 'scroll_smoothing' => 'Smoothing', 'scroll_wheel' => 'Wheel response' ),
             'sm_parallax' => array( 'parallax_enabled' => 'Enable parallax', 'image_parallax' => 'Image travel', 'background_parallax' => 'Background travel', 'section_parallax' => 'Section content travel', 'background_overscan' => 'Background overscan', 'parallax_easing' => 'Easing' ),
-            'sm_appearance' => array( 'grain' => 'Grain', 'softness' => 'Field softness', 'separation' => 'Colour separation', 'seed' => 'Composition seed' ),
+            'sm_appearance' => array( 'grain' => 'Grain', 'softness' => 'Field softness', 'separation' => 'Colour separation', 'seed' => 'Composition seed', 'font_emoji_glyphs' => 'Emoji' ),
         );
         foreach ( $groups as $section => $fields ) {
             add_settings_section( $section, '', '__return_false', 'studio-moon' );
@@ -83,8 +106,8 @@ final class Settings {
     }
     public static function field( $args ) {
         $key = $args['key']; $settings = self::get(); $name = self::OPTION . '[' . $key . ']';
-        if ( in_array( $key, array( 'enabled', 'images', 'backgrounds', 'scroll_enabled', 'parallax_enabled' ), true ) ) {
-            $labels = array( 'scroll_enabled' => 'Enable smooth wheel and trackpad scrolling across the site', 'parallax_enabled' => 'Enable parallax on marked images, backgrounds and sections', 'enabled' => 'Enable atmospheric images on the content selected below', 'images' => 'Apply to content images', 'backgrounds' => 'Apply to image backgrounds, including rows and columns' );
+        if ( in_array( $key, array( 'enabled', 'images', 'backgrounds', 'scroll_enabled', 'parallax_enabled', 'font_emoji_glyphs' ), true ) ) {
+            $labels = array( 'font_emoji_glyphs' => 'Use font glyphs for emoji by disabling WordPress emoji replacement', 'scroll_enabled' => 'Enable smooth wheel and trackpad scrolling across the site', 'parallax_enabled' => 'Enable parallax on marked images, backgrounds and sections', 'enabled' => 'Enable atmospheric images on the content selected below', 'images' => 'Apply to content images', 'backgrounds' => 'Apply to image backgrounds, including rows and columns' );
             echo '<label><input id="sm_' . esc_attr( $key ) . '" type="checkbox" name="' . esc_attr( $name ) . '" value="1" ' . checked( $settings[$key], 1, false ) . '> ' . esc_html( $labels[$key] ) . '</label>';
         } elseif ( 'parallax_easing' === $key ) {
             echo '<select id="sm_parallax_easing" name="' . esc_attr( $name ) . '">';
@@ -136,7 +159,7 @@ final class Settings {
             echo '<h3>' . esc_html( $title ) . '</h3>'; self::table( $section );
         }
         echo '</div><div data-sm-panel="atmosphere/settings" hidden><h2>Atmosphere settings</h2><h3>Images and reveal</h3><p>Images reveal once after entering the viewport. Hold time and fade duration are separate. Reduced motion uses an immediate reveal.</p>'; self::table( 'sm_reveal' );
-        echo '<h3>Appearance</h3><p>Adjust the image-derived colour field and its static grain.</p>'; self::table( 'sm_appearance' );
+        echo '<h3>Appearance</h3><p>Adjust the image-derived colour field, static grain, and emoji rendering.</p>'; self::table( 'sm_appearance' );
         echo '<h3>Media Library</h3><p>Prepare colour palettes once for existing images. New uploads are prepared automatically. Original image files are not modified.</p><button type="button" class="button" id="sm-prepare">Prepare existing images</button><p id="sm-prepare-status" role="status" aria-live="polite"></p><p>Use the Media Library checkbox to exclude an image everywhere. The CSS class <code>sm-no-atmosphere</code> excludes an element and its children.</p></div>';
         echo '<div data-sm-panel="parallax/settings" hidden><h2>Parallax settings</h2><p>Applies to marked elements across the site, independently of Atmosphere selections and exclusions.</p><p>Enable the module, then choose a mode in the WPBakery element’s Moonstudio tab. Rows stay in place; section mode moves their inner content. Disable native theme parallax on the same element.</p>'; self::table( 'sm_parallax' ); echo '</div>';
         echo '<div data-sm-panel="scroll/settings" hidden><h2>Scroll settings</h2><p>When enabled, Lenis applies across the site. Atmosphere selections and exclusions do not affect scrolling.</p><p>Lenis smooths wheel scrolling. Touch, reduced motion and nested scroll areas keep native scrolling. Lower smoothing values feel heavier.</p>'; self::table( 'sm_scroll' ); echo '</div>';
